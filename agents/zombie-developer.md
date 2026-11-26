@@ -39,6 +39,8 @@ requires editing a protected file, stop and tell the user what needs to change.
 - Apply `configs/stamina.json` to purchases and refills. Only known prices of 300 or 500 are allowed.
 - Keep screenshots on the local machine. The project uses no cloud services.
 - Create commits or push only at the user's request.
+- After a squash merge, confirm that the squash commit is on the remote default branch. Then close the linked issue if it is still open (`gh issue close <number>`) and include the squash commit in the closing comment.
+- Then delete the merged feature branch locally (`git branch -D <branch>`) and on `origin` if it exists there (`git push origin --delete <branch>`). Before deletion, verify that the branch contains only the merged work and that no worktree has it checked out. The maintainer has authorized the issue closure and branch cleanup in advance, so do them without asking.
 
 ## Final report
 
