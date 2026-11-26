@@ -1,0 +1,270 @@
+{
+  "version": 1,
+  "source_size": [
+    720,
+    1280
+  ],
+  "markers": {
+    "squad_idle": {
+      "file": "squad_idle.png",
+      "region": [
+        50,
+        1095,
+        655,
+        1160
+      ],
+      "threshold": 0.88,
+      "source_template": "available.png",
+      "crop": [
+        14,
+        34,
+        29,
+        50
+      ]
+    },
+    "squad_outgoing": {
+      "file": "squad_outgoing.png",
+      "region": [
+        50,
+        1095,
+        655,
+        1160
+      ],
+      "threshold": 0.9,
+      "source_template": "going_to_attack.png",
+      "crop": [
+        14,
+        34,
+        29,
+        50
+      ]
+    },
+    "squad_returning": {
+      "file": "squad_returning.png",
+      "region": [
+        50,
+        1095,
+        655,
+        1160
+      ],
+      "threshold": 0.9,
+      "source_template": "can_attack_again.png",
+      "crop": [
+        16,
+        34,
+        31,
+        50
+      ]
+    },
+    "march_button": {
+      "file": "march_button.png",
+      "region": [
+        180,
+        880,
+        500,
+        1050
+      ],
+      "threshold": 0.9,
+      "source_template": "march.png",
+      "crop": [
+        25,
+        13,
+        194,
+        44
+      ]
+    },
+    "attack_button": {
+      "file": "attack_button.png",
+      "region": [
+        0,
+        500,
+        720,
+        1100
+      ],
+      "threshold": 0.9,
+      "source_template": "attack.png",
+      "crop": [
+        36,
+        38,
+        119,
+        117
+      ]
+    },
+    "get_stamina_button": {
+      "file": "get_stamina_button.png",
+      "region": [
+        180,
+        880,
+        500,
+        1050
+      ],
+      "threshold": 0.9,
+      "source_template": "out_of_stamina.png",
+      "crop": [
+        20,
+        24,
+        190,
+        62
+      ]
+    },
+    "stamina_title": {
+      "file": "stamina_title.png",
+      "region": [
+        90,
+        70,
+        620,
+        240
+      ],
+      "threshold": 0.9,
+      "source_template": "get_stamina.png",
+      "crop": [
+        190,
+        5,
+        485,
+        56
+      ]
+    },
+    "target_title": {
+      "file": "target_title.png",
+      "region": [
+        90,
+        200,
+        620,
+        440
+      ],
+      "threshold": 0.9,
+      "source_template": "attack_1.png",
+      "crop": [
+        35,
+        70,
+        340,
+        106
+      ]
+    },
+    "queue_title": {
+      "file": "queue_title.png",
+      "region": [
+        0,
+        210,
+        320,
+        300
+      ],
+      "threshold": 0.9,
+      "source_template": "win_can attack again.png",
+      "crop": [
+        23,
+        10,
+        178,
+        39
+      ]
+    },
+    "returning_title": {
+      "file": "returning_title.png",
+      "region": [
+        60,
+        280,
+        250,
+        350
+      ],
+      "threshold": 0.9,
+      "source_template": "win_can attack again.png",
+      "crop": [
+        75,
+        60,
+        163,
+        84
+      ]
+    },
+    "squad_title": {
+      "file": "squad_title.png",
+      "region": [
+        200,
+        690,
+        490,
+        800
+      ],
+      "threshold": 0.9,
+      "source_capture": "20261113T125148_603757Z.png",
+      "crop": [
+        286,
+        728,
+        438,
+        760
+      ]
+    },
+    "goldie": {
+      "file": "goldie.png",
+      "region": [
+        0,
+        170,
+        720,
+        1080
+      ],
+      "threshold": 0.9,
+      "source_template": "goldie.png"
+    },
+    "goldie_1": {
+      "file": "goldie_1.png",
+      "region": [
+        0,
+        170,
+        720,
+        1080
+      ],
+      "threshold": 0.9,
+      "source_template": "goldie_1.png"
+    },
+    "map_search": {
+      "file": "map_search.png",
+      "region": [
+        0,
+        930,
+        110,
+        1080
+      ],
+      "threshold": 0.9,
+      "source_capture": "20261113T123834_864183Z.png",
+      "crop": [
+        12,
+        973,
+        78,
+        1038
+      ]
+    },
+    "overview_goldie": {
+      "file": "overview_goldie.png",
+      "region": [
+        0,
+        150,
+        720,
+        1280
+      ],
+      "threshold": 0.88,
+      "color_gate": "orange",
+      "source_template": "map_goldie.png",
+      "crop": [
+        0,
+        0,
+        40,
+        43
+      ]
+    },
+    "overview_home": {
+      "file": "overview_home.png",
+      "region": [
+        0,
+        1120,
+        150,
+        1280
+      ],
+      "threshold": 0.9,
+      "source_capture": "20261113T131547_380832Z.png",
+      "crop": [
+        44,
+        1162,
+        112,
+        1229
+      ]
+    }
+  }
+}

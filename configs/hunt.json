@@ -1,0 +1,6 @@
+{
+  "max_march_seconds": 240,
+  "randomize_search_direction": true,
+  "randomize_search_turns": true,
+  "search_max_steps": 12
+}

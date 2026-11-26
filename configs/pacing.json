@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "reaction_delay_min_seconds": 0.05,
+  "reaction_delay_max_seconds": 0.35,
+  "cycle_delay_min_seconds": 0.03,
+  "cycle_delay_max_seconds": 0.08,
+  "click_hold_min_seconds": 0.04,
+  "click_hold_max_seconds": 0.08,
+  "break_interval_min_seconds": 3600,
+  "break_interval_max_seconds": 5400,
+  "break_duration_min_seconds": 5,
+  "break_duration_max_seconds": 15
+}

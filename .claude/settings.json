@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(~/Documents/AutoZombie/autozombie/pacing.py)",
+      "Edit(~/Documents/AutoZombie/autozombie/search.py)",
+      "Edit(~/Documents/AutoZombie/configs/pacing.json)",
+      "Edit(~/Documents/AutoZombie/configs/hunt.json)",
+      "Edit(~/Documents/AutoZombie/tests/test_pacing.py)",
+      "Edit(~/Documents/AutoZombie/tests/test_search.py)",
+      "Edit(~/Documents/AutoZombie/CLAUDE.md)",
+      "Edit(~/Documents/AutoZombie/.claude/settings.json)",
+      "Edit(~/Documents/AutoZombie/.claude/settings.local.json)"
+    ]
+  }
+}

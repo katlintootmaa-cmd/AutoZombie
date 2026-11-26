@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+data/
+runs/
+/KÄSKLUSED.txt
+/build/
+/dist/
+/.rally-badge.png
+/.rally-review-*.jpg
+/.rally-scan-*.jpg
+/.claude/settings.local.json

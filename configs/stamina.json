@@ -1,0 +1,6 @@
+{
+  "allowed_diamond_prices": [300, 500],
+  "allowed_item_values": [10, 50],
+  "item_reserve": 0,
+  "items_before_diamonds": true
+}

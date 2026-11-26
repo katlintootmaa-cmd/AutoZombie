@@ -1,0 +1,4 @@
+{
+  "allowed_targets": ["golden_zombie", "zombie_boss"],
+  "join_only_squads_at_base_or_max_march_seconds": 10
+}
