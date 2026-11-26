@@ -6,6 +6,8 @@
 
 **The agent sends input to the live game.** The game terms prohibit automation. The decision to use the agent on an account is yours.
 
+The start window (`dist\AutoZombie.exe` or `python -m autozombie`) runs the same agent with buttons. It has the same limits, and **Stop** replaces Ctrl+C. [Start window](user-guide.md#start-window) The command line is described below.
+
 ```powershell
 .\.venv\Scripts\python.exe -m autozombie --agent --mode both --serial emulator-5554 --minutes 120 --max-attacks 10
 ```

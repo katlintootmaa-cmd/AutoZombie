@@ -6,7 +6,8 @@ from autozombie.device import DeviceError
 from autozombie.limits import parse_attack_limit, parse_join_limit, parse_refill_limit
 from autozombie.paths import ROOT, prepare_runtime_files
 
-parser = argparse.ArgumentParser(description="AutoZombie Windows workbench")
+parser = argparse.ArgumentParser(description="AutoZombie for BlueStacks. Without options, opens the start window.")
+parser.add_argument("--workbench", action="store_true", help="Open the developer workbench (templates, simulation, training)")
 parser.add_argument("--rally", action="store_true", help="Open the rally teaching window")
 parser.add_argument("--workflow", action="store_true", help="Open the read-only attack workflow")
 parser.add_argument("--zoom", action="store_true", help="Open manual BlueStacks map zoom controls")
@@ -41,5 +42,8 @@ elif args.train_screens:
     from autozombie.screen_model import train_screen_model
     report = train_screen_model(ROOT)
     print(f"Training images: {report['training_count']}; evaluation: {report['correct']}/{report['evaluation_count']}; model: data/models/screens.npz")
-else:
+elif args.workbench or args.rally or args.workflow or args.zoom or args.image:
     main(open_rally=args.rally, open_workflow=args.workflow, open_zoom=args.zoom, image_path=args.image)
+else:
+    from autozombie.launcher import main as launcher
+    launcher()

@@ -11,6 +11,8 @@ from datetime import datetime, timezone
 import json
 import time
 from pathlib import Path
+from threading import Event
+from typing import Callable
 
 import cv2
 import numpy as np
@@ -66,10 +68,13 @@ class RallyRunner:
     background = False
     vision: HuntVision | None = None
     next_help, helps = 0.0, 0
+    stop_event: Event | None = None
+    on_log: Callable[[str], None] | None = None
 
     def __init__(self, serial: str, minutes: float | None = None, max_joins: int | None = None,
                  log_dir: Path | None = None, pacing_config: Path | None = None, *,
-                 background: bool = False, rallies: bool = True):
+                 background: bool = False, rallies: bool = True,
+                 stop_event: Event | None = None, on_log: Callable[[str], None] | None = None):
         if minutes is None:
             minutes = 120 if rallies else 30
         if rallies and not 120 <= minutes <= 360:
@@ -78,11 +83,12 @@ class RallyRunner:
             raise ValueError("Session length must be greater than zero and at most 360 minutes.")
         if max_joins is not None and (type(max_joins) is not int or max_joins <= 0):
             raise ValueError("The rally join limit must be a positive integer or None (unlimited).")
+        self.stop_event, self.on_log = stop_event, on_log
         self.config = load_config()
         rhythm = PacingConfig.load(pacing_config or ROOT / "configs/pacing.json")
         self.deadline = time.time() + minutes * 60
         self.pacing = ActivityPacer(rhythm, self.deadline,
-            interrupted=lambda: self.game.user_active(),
+            interrupted=self.interrupted,
             on_break=lambda seconds: self.log("pacing_break", seconds=seconds))
         self.adb, self.serial = Adb(find_adb()), serial
         self.background = background
@@ -102,6 +108,12 @@ class RallyRunner:
         (self.log_dir / "pacing.json").write_text(json.dumps(self.pacing.settings(), indent=2), encoding="utf-8")
         self.step = 0
         self.cooldown_until = 0.0
+
+    def interrupted(self) -> bool:
+        """Pacing checks this before every observation and while waiting."""
+        if self.stop_event is not None and self.stop_event.is_set():
+            raise UserInterrupt("Stopped from the AutoZombie window.")
+        return self.game.user_active()
 
     def can_join(self) -> bool:
         return self.max_joins is None or self.joins < self.max_joins
@@ -179,7 +191,10 @@ class RallyRunner:
         row = {"time": datetime.now(timezone.utc).isoformat(), "event": event, **data}
         with (self.log_dir / "log.jsonl").open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
-        print(f"[{datetime.now():%H:%M:%S}] {event} {data.get('reason', '')}".rstrip(), flush=True)
+        line = f"[{datetime.now():%H:%M:%S}] {event} {data.get('reason', '')}".rstrip()
+        print(line, flush=True)
+        if self.on_log is not None:
+            self.on_log(line)
 
     def back_to_map(self):
         image = self.shot()

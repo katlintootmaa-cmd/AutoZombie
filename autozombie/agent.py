@@ -9,6 +9,8 @@ game asks for stamina (no purchases are made).
 import json
 import time
 from pathlib import Path
+from threading import Event
+from typing import Callable
 
 import numpy as np
 from PIL import Image
@@ -59,7 +61,8 @@ class Agent(RallyRunner):
 
     def __init__(self, serial: str, mode: str, minutes: float | None = None, max_joins: int | None = None,
                  max_attacks: int | None = None, log_dir: Path | None = None, max_refills: int | None = 5,
-                 pacing_config: Path | None = None, *, background: bool = False):
+                 pacing_config: Path | None = None, *, background: bool = False,
+                 stop_event: Event | None = None, on_log: Callable[[str], None] | None = None):
         if mode not in MODES:
             raise ValueError(f"Mode must be one of: {', '.join(MODES)}.")
         if max_refills is not None and (type(max_refills) is not int or max_refills < 0):
@@ -68,7 +71,7 @@ class Agent(RallyRunner):
             raise ValueError("The attack limit must be 0–100 or None (unlimited).")
         self.rallies = mode in ("rallies", "both")
         super().__init__(serial, minutes, max_joins, log_dir, pacing_config=pacing_config,
-                         background=background, rallies=self.rallies)
+                         background=background, rallies=self.rallies, stop_event=stop_event, on_log=on_log)
         self.mode = mode
         if mode in ("goldies", "both"):
             self.hunt_diagnostics = HuntDiagnostics(self.log_dir)

@@ -4,7 +4,7 @@
 
 ## Windows EXE
 
-After building, double-click `dist\AutoZombie.exe` on 64-bit Windows. The EXE includes Python, image templates and default settings. AutoZombie looks for `HD-Adb.exe` in the standard BlueStacks installation directory. Enable ADB in the emulator.
+After building, double-click `dist\AutoZombie.exe` on 64-bit Windows. The EXE opens the start window without a console window. The EXE includes Python, image templates and default settings. AutoZombie looks for `HD-Adb.exe` in the standard BlueStacks installation directory. Enable ADB in the emulator.
 
 On first launch, AutoZombie creates `%LOCALAPPDATA%\AutoZombie` for templates, settings, new screenshots, models and logs. Settings persist across launches. Files from the source version stay in the project directory.
 
@@ -13,6 +13,19 @@ Run the build from the project root.
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\Build-AutoZombie.ps1
 ```
+
+## Start window
+
+The start window runs the agent without a terminal.
+
+1. Select the BlueStacks device. AutoZombie selects it automatically when there is exactly one. For background mode, you can also type an address such as `127.0.0.1:5556`.
+2. Choose a mode: **Golden Zombies**, **Rallies** or **Both**.
+3. Check the session length and limits. Type `unlimited` to remove a limit. Fields that do not apply to the chosen mode are disabled.
+4. Click **Start**. Events from the agent appear in the log under the button. Click **Stop** to end the session after the current step.
+
+AutoZombie remembers your choices in `data/launcher.json`. Session logs are in `runs/rally/<timestamp>/`. [Agent guide](agent.md)
+
+Click **Developer tools…** to open the workbench described below.
 
 ## Connecting BlueStacks
 

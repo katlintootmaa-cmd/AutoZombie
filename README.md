@@ -12,8 +12,10 @@ powershell -ExecutionPolicy Bypass -File .\Setup-AutoZombie.ps1
 ```
 
 1. Open *Last War* in BlueStacks and enable **Settings → Advanced → Android Debug Bridge**.
-2. Click **Find devices** in AutoZombie, select your BlueStacks device and click **Capture screenshot**.
-3. Open **Attack simulation…**, select a squad and click **Analyze main window image**. The simulation analyzes the screenshot without sending input to the game.
+2. AutoZombie opens a start window and finds the BlueStacks device. Click **Refresh** if the list is empty.
+3. Choose **Golden Zombies**, **Rallies** or **Both**, check the session limits and click **Start**. Click **Stop** to end the session. **The agent sends input to the live game.**
+
+The workbench for templates, attack simulation, rally training and map zoom is under **Developer tools…**. You can also open it with `python -m autozombie --workbench`.
 
 See the [user guide](docs/user-guide.md#windows-exe) for Windows EXE build instructions.
 
