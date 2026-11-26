@@ -51,7 +51,7 @@ class INPUT(ctypes.Structure):
 class WindowsBackend:
     def __init__(self):
         if os.name != "nt":
-            raise ZoomError("BlueStacksi suumi juhtimine on toetatud ainult Windowsis.")
+            raise ZoomError("BlueStacks zoom controls are available on Windows only.")
         self.user = ctypes.WinDLL("user32", use_last_error=True)
         self.kernel = ctypes.WinDLL("kernel32", use_last_error=True)
         self.callback_type = ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
@@ -86,12 +86,12 @@ class WindowsBackend:
         self.user.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
         handle = self.kernel.OpenProcess(0x1000, False, pid.value)
         if not handle:
-            raise ZoomError("BlueStacksi akna protsessi ei õnnestunud kontrollida.")
+            raise ZoomError("Could not verify the BlueStacks window process.")
         try:
             executable = ctypes.create_unicode_buffer(32768)
             size = w.DWORD(len(executable))
             if not self.kernel.QueryFullProcessImageNameW(handle, 0, executable, ctypes.byref(size)):
-                raise ZoomError("BlueStacksi programmi asukohta ei õnnestunud kontrollida.")
+                raise ZoomError("Could not verify the location of the BlueStacks executable.")
             return PlayerWindow(hwnd, pid.value, title.value, executable.value)
         finally:
             self.kernel.CloseHandle(handle)
@@ -130,7 +130,7 @@ class WindowsBackend:
             INPUT(type=1, ki=KEYBDINPUT(wVk=key, dwFlags=2 if released else 0))
             for key, released in events])
         if self.user.SendInput(len(inputs), inputs, ctypes.sizeof(INPUT)) != len(inputs):
-            raise ZoomError("Windows ei võtnud suumiklahve vastu.")
+            raise ZoomError("Windows did not accept the zoom keystrokes.")
 
 
 class BlueStacksZoom:
@@ -139,11 +139,11 @@ class BlueStacksZoom:
 
     def zoom(self, window: PlayerWindow, direction: str):
         if direction not in {"in", "out"}:
-            raise ValueError("Suuna väärtus peab olema in või out.")
+            raise ValueError("Zoom direction must be in or out.")
         if not is_player(window) or self.backend.describe(window.hwnd) != window:
-            raise ZoomError("Valitud BlueStacksi aken on muutunud. Värskenda akende loendit.")
+            raise ZoomError("The selected BlueStacks window changed. Refresh the window list.")
         if self.backend.modifiers_pressed():
-            raise ZoomError("Vabasta enne suumimist Ctrl, Shift, Alt ja Windowsi klahvid.")
+            raise ZoomError("Release Ctrl, Shift, Alt and the Windows key before zooming.")
         self.backend.focus(window.hwnd)
         for _ in range(10):
             if self.backend.foreground() == window.hwnd:
@@ -151,7 +151,7 @@ class BlueStacksZoom:
             time.sleep(0.02)
         if (self.backend.foreground() != window.hwnd
                 or self.backend.describe(window.hwnd) != window):
-            raise ZoomError("BlueStacksi aken ei saanud fookust. Klahve ei saadetud.")
+            raise ZoomError("The BlueStacks window could not be focused. No keys were sent.")
         key = 0xBB if direction == "in" else 0xBD
         try:
             self.backend.send_keys([(0x11, False), (key, False)])
@@ -159,4 +159,4 @@ class BlueStacksZoom:
         finally:
             self.backend.send_keys([(key, True), (0x11, True)])
         if self.backend.foreground() != window.hwnd:
-            raise ZoomError("Fookus muutus suumimise ajal. Kontrolli mängukaarti enne jätkamist.")
+            raise ZoomError("Focus changed during zoom. Check the game map before continuing.")

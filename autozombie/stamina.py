@@ -20,7 +20,7 @@ class StaminaPolicy:
                 or set(self.allowed_item_values) != {10, 50}
                 or type(self.item_reserve) is not int or self.item_reserve != 0
                 or self.items_before_diamonds is not True):
-            raise ValueError("Stamina reeglid peavad lubama ainult hinnad 300/500 ja esemed 10/50 ilma esemereservita.")
+            raise ValueError("Stamina rules must allow only prices of 300 or 500 diamonds and 10- or 50-stamina items with no reserve.")
 
     @classmethod
     def load(cls, path: Path):
@@ -59,28 +59,28 @@ def valid_amount(value) -> bool:
 def decide_refill(observation: StaminaObservation, policy: StaminaPolicy) -> RefillDecision:
     """Return at most one refill. Every subsequent step requires a fresh observation."""
     if observation.pending_refill is not False:
-        return RefillDecision("wait", "Eelmise lisamise tulemus vajab kinnitamist; korduskäsku ei saadeta.")
+        return RefillDecision("wait", "Confirm the previous refill before sending another command.")
     if (observation.verified is not True or type(observation.age_seconds) not in (int, float)
             or not math.isfinite(observation.age_seconds) or not 0 <= observation.age_seconds <= 3):
-        return RefillDecision("pause", "Vaja on värsket ja kontrollitud stamina vaatlust.")
+        return RefillDecision("pause", "A fresh, verified stamina reading is required.")
     if not valid_amount(observation.current) or not valid_amount(observation.required):
-        return RefillDecision("pause", "Stamina kogus või järgmise tegevuse vajadus pole teada.")
+        return RefillDecision("pause", "Current stamina or the amount needed for the next action is unknown.")
     missing = observation.required - observation.current
     if missing <= 0:
-        return RefillDecision("continue", "Staminat on järgmise tegevuse jaoks piisavalt.")
+        return RefillDecision("continue", "There is enough stamina for the next action.")
     if not valid_amount(observation.items_10) or not valid_amount(observation.items_50):
-        return RefillDecision("inspect_inventory", "Kontrolli enne ostu 10- ja 50-stamina esemete varu.")
+        return RefillDecision("inspect_inventory", "Check the inventory of 10- and 50-stamina items before purchasing.")
     if observation.items_50 and (missing >= 50 or not observation.items_10):
-        return RefillDecision("use_item", "Kasuta üks 50-stamina ese; viimase eseme võib ära kasutada.", item_value=50, quantity=1)
+        return RefillDecision("use_item", "Use one 50-stamina item. The last item may be used.", item_value=50, quantity=1)
     if observation.items_10:
-        return RefillDecision("use_item", "Kasuta üks 10-stamina ese; viimase eseme võib ära kasutada.", item_value=10, quantity=1)
+        return RefillDecision("use_item", "Use one 10-stamina item. The last item may be used.", item_value=10, quantity=1)
     if observation.is_stamina_offer is not True:
-        return RefillDecision("pause", "Pakkumine pole kontrollitult stamina ost.")
+        return RefillDecision("pause", "This offer could not be verified as a stamina purchase.")
     if (not valid_amount(observation.diamond_price)
             or observation.diamond_price not in policy.allowed_diamond_prices):
-        return RefillDecision("pause", "Osta võib ainult täpselt 300 või 500 diamondi eest.")
+        return RefillDecision("pause", "Purchases must cost exactly 300 or 500 diamonds.")
     if (not valid_amount(observation.diamond_balance)
             or observation.diamond_balance < observation.diamond_price):
-        return RefillDecision("pause", "Diamondide saldo pole teada või ostuks piisav.")
-    return RefillDecision("buy_stamina", "Hind on lubatud; enne järgmise sammu otsustamist kinnita ostu tulemus.",
+        return RefillDecision("pause", "The diamond balance is unknown or too low for the purchase.")
+    return RefillDecision("buy_stamina", "The price is allowed. Confirm the purchase result before choosing the next step.",
                           diamond_price=observation.diamond_price, quantity=1)

@@ -19,18 +19,18 @@ class HuntConfig:
 
     def __post_init__(self):
         if type(self.max_march_seconds) is not int or not 0 < self.max_march_seconds < 3600:
-            raise ValueError("hunt.max_march_seconds peab olema täisarv vahemikus 1–3599.")
+            raise ValueError("hunt.max_march_seconds must be an integer from 1 to 3599.")
         if type(self.randomize_search_direction) is not bool or type(self.randomize_search_turns) is not bool:
-            raise ValueError("Otsingu juhuslikustamise lülitid peavad olema true või false.")
+            raise ValueError("Search randomization options must be true or false.")
         if type(self.search_max_steps) is not int or not 0 <= self.search_max_steps <= len(OVERVIEW_SPIRAL):
-            raise ValueError("hunt.search_max_steps peab olema täisarv vahemikus 0–12.")
+            raise ValueError("hunt.search_max_steps must be an integer from 0 to 12.")
 
     @classmethod
     def load(cls, path: Path):
         try:
             return cls(**json.loads(path.read_text(encoding="utf-8")))
         except TypeError as exc:
-            raise ValueError("hunt.json sisaldab tundmatuid või vigaseid seadistusvälju.") from exc
+            raise ValueError("hunt.json contains unknown or invalid settings.") from exc
 
     def settings(self):
         return asdict(self)

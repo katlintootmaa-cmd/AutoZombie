@@ -18,7 +18,7 @@ def template_path(folder: Path, name: str) -> Path:
     if (not name or len(name) > 80 or name.endswith((" ", "."))
             or any(ord(c) < 32 or c in '<>:"/\\|?*' for c in name)
             or name.split(".")[0].upper() in reserved):
-        raise ValueError("Anna mallile nimi ilma kaustatee ja erimärkideta, näiteks golden_zombie.")
+        raise ValueError("Enter a template name without a path or special characters, for example golden_zombie.")
     return folder / f"{name}.png"
 
 
@@ -40,9 +40,9 @@ def gray(image: Image.Image) -> np.ndarray:
 
 def validate_template(image: Image.Image) -> None:
     if min(image.size) < 8:
-        raise ValueError("Malli mõlemad küljed peavad olema vähemalt 8 pikslit.")
+        raise ValueError("Both sides of the template must be at least 8 pixels long.")
     if float(gray(image).std()) < 3:
-        raise ValueError("Mall on liiga ühevärviline. Vali eristuva kujuga ikoon.")
+        raise ValueError("The template is too uniform. Choose a distinctive icon.")
 
 
 def save_template(path: Path, image: Image.Image, source_size: tuple[int, int]) -> None:
@@ -60,7 +60,7 @@ def load_template(path: Path) -> tuple[Image.Image, tuple[int, int]]:
     size = metadata.get("source_size")
     if (metadata.get("schema_version") != 1 or not isinstance(size, list)
             or len(size) != 2 or any(type(v) is not int or v <= 0 for v in size)):
-        raise ValueError("Malli metaandmed on vigased. Loo mall rakenduses uuesti.")
+        raise ValueError("The template metadata is invalid. Recreate the template in AutoZombie.")
     with Image.open(path) as source:
         image = source.convert("RGB")
     validate_template(image)
@@ -70,15 +70,15 @@ def load_template(path: Path) -> tuple[Image.Image, tuple[int, int]]:
 def locate(image: Image.Image, template: Image.Image, source_size: tuple[int, int],
            threshold: float = 0.9, max_matches: int = 30) -> list[Match]:
     if not math.isfinite(threshold) or not 0.5 <= threshold <= 1:
-        raise ValueError("Tuvastuslävend peab jääma vahemikku 0.50–1.00.")
+        raise ValueError("The detection threshold must be between 0.50 and 1.00.")
     if not 1 <= max_matches <= 100:
-        raise ValueError("Tulemuste ülempiir peab jääma vahemikku 1–100.")
+        raise ValueError("The result limit must be between 1 and 100.")
     if image.size != source_size:
-        raise ValueError("Pildi eraldusvõime erineb malli lähtepildist. Loo uus mall.")
+        raise ValueError("The image resolution differs from the template's source image. Create a new template.")
     validate_template(template)
     w, h = template.size
     if w > image.width or h > image.height:
-        raise ValueError("Mall on analüüsitavast pildist suurem.")
+        raise ValueError("The template is larger than the image being analyzed.")
     scores = cv2.matchTemplate(gray(image), gray(template), cv2.TM_CCOEFF_NORMED)
     matches = []
     for _ in range(max_matches):

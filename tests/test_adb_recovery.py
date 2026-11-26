@@ -75,7 +75,7 @@ class CaptureRecoveryTests(unittest.TestCase):
     def test_other_online_device_cannot_replace_missing_selected_device(self):
         self.run_adb.side_effect = [response(b"adb: error: device 'emulator-5554' not found", returncode=1),
                                     *[response(b"other\tdevice\n")] * 3]
-        with self.assertRaisesRegex(DeviceError, "3 katset"):
+        with self.assertRaisesRegex(DeviceError, "3 recovery attempts"):
             self.runner.shot()
         self.assertEqual(self.commands()[1:], [["devices"]] * 3)
 
@@ -87,7 +87,7 @@ class CaptureRecoveryTests(unittest.TestCase):
 
     def test_persistent_wrong_orientation_stops_without_producing_an_observation(self):
         self.run_adb.side_effect = [self.landscape_frame, *[self.ready, self.landscape_frame] * 3]
-        with self.assertRaisesRegex(DeviceError, "3 katset.*1280 × 720"):
+        with self.assertRaisesRegex(DeviceError, "3 recovery attempts.*1280 × 720"):
             self.runner.shot()
         self.assertEqual(self.runner.step, 0)
         self.assertFalse(any("shell" in command for command in self.commands()))
@@ -100,7 +100,7 @@ class CaptureRecoveryTests(unittest.TestCase):
 
     def test_deadline_interrupts_recovery_before_another_adb_command(self):
         self.run_adb.side_effect = subprocess.TimeoutExpired("adb", 15)
-        self.runner.pacing.before_observation.side_effect = [None, PacingDeadline("Sessiooni ajapiir täis.")]
+        self.runner.pacing.before_observation.side_effect = [None, PacingDeadline("Session time limit reached.")]
         with self.assertRaises(PacingDeadline):
             self.runner.shot()
         self.run_adb.assert_called_once()
@@ -123,7 +123,7 @@ class CaptureRecoveryTests(unittest.TestCase):
         commands = self.commands()
         self.assertEqual(len(commands), 4)
         self.assertEqual(commands[-1][:6], ["-s", runner.serial, "shell", "input", "touchscreen", "swipe"])
-        self.assertIn("ADB viga:", runner.log.call_args.kwargs["reason"])
+        self.assertIn("ADB error:", runner.log.call_args.kwargs["reason"])
 
 
 if __name__ == "__main__":

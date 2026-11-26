@@ -23,9 +23,9 @@ parser.add_argument("--max-joins", type=parse_join_limit, help="Positive join co
 parser.add_argument("--pacing-config", type=Path, help="Activity rhythm JSON file (default: configs/pacing.json)")
 args = parser.parse_args()
 if args.background and not args.agent:
-    parser.error("--background vajab --agent režiimi.")
+    parser.error("--background requires --agent.")
 if args.agent and not args.serial:
-    parser.error("--agent vajab --serial seadme ID-d.")
+    parser.error("--agent requires an ADB device ID via --serial.")
 prepare_runtime_files()
 if args.agent:
     try:
@@ -34,9 +34,9 @@ if args.agent:
                        max_refills=args.max_refills, pacing_config=args.pacing_config, background=args.background)
         runner.run()
     except DeviceError as exc:
-        parser.exit(1, f"ADB viga: {exc}\n")
+        parser.exit(1, f"ADB error: {exc}\n")
     except KeyboardInterrupt:
-        parser.exit(130, "Käivitamine peatatud klahvidega Ctrl+C.\n")
+        parser.exit(130, "Startup stopped with Ctrl+C.\n")
 elif args.train_screens:
     from autozombie.screen_model import train_screen_model
     report = train_screen_model(ROOT)

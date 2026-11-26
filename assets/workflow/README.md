@@ -1,27 +1,13 @@
-# Töövoo tuvastusmallid
+# Workflow detection templates
 
-Need mallid on lõigatud kasutaja olemasolevatest mallidest ja ekraanipiltidest.
-Originaalid asuvad `assets/templates/` kaustas ning neid ei muudeta.
-Kõik lõiked, allikad, otsingupiirkonnad ja lävendid on `manifest.json` failis.
+These crops come from the user's existing templates and screenshots. The originals remain in `assets/templates/`. The `manifest.json` file records all crops, sources, search regions and thresholds.
 
-Töövoog toetab praegu ainult 720 × 1280 pilti ja praegust paigutust/suumi.
-Otsingupiirkonnad on piiratud, et näiteks meeskonnaikooni ei otsitaks teistelt
-ekraanielementidelt. Meeskondade neli asukohta on `workflow.py` failis.
+The workflow supports 720 × 1280 screenshots at the sampled layout and zoom. Search regions restrict matching to the relevant controls. The four squad locations are defined in `workflow.py`.
 
-Vaba oleku ikooni lävend 0,88 valiti olemasolevate käsitsi üle vaadatud näidete
-põhjal: eri meeskondade ikoonide halltoonivasted olid umbes 0,89–1,00.
-See on esialgne seadistus. Näited kattuvad arendusandmetega ning ei tõenda
-töökindlust uutel kaadritel või pärast mängu uuendamist.
+The 0.88 threshold for the idle icon came from manually reviewed samples. Grayscale matches across squads scored roughly 0.89–1.00. These initial samples overlap the development set. Use fresh frames to assess reliability after game updates or under different conditions.
 
-`goldie` ja `goldie_1` on olemasolevate kandidaatide koopiad. Nende leidmine ei
-kinnita sihtmärgi liiki ega taset. Kingiikooni ega meeskonnaportreed ei kasutata
-lahinguvõidu või meeskonna valmisoleku tõendina.
+The `goldie` and `goldie_1` templates are copies of existing candidates. Verify target type and level separately. Battle results and squad readiness require evidence beyond gift icons or squad portraits.
 
-Kogu töövoog on dry-run: tuvastus ei anna käivitajale ostu- ega rünnakuluba.
+The workflow is a dry run. Detection cannot authorize purchases or attacks.
 
-Välja suumitud kaardi jaoks lisandus `overview_goldie`, mis pärineb kasutaja
-`map_goldie` mallist. Tasemenumber on lõikest välja jäetud. Lisaks kujule
-kontrollitakse kolju oranži värvi, et punaseid koljusid mitte samastada.
-Vaate eristamiseks kasutatakse ekraani allosas asuvat kodunupu markerit.
-Uuel lähtepildil tuvastati neli täielikult nähtavat kandidaati; ääres lõigatud
-või kasutajaliidese taga olevaid ikoone ei kinnitata. Tase vajab endiselt eraldi lugemist.
+The overview map uses `overview_goldie`, derived from the user's `map_goldie` template. The crop excludes the level number. Shape and orange color checks distinguish these candidates from red skulls. A marker for the home button at the bottom of the screen identifies the overview map. A new source image contained four fully visible candidates, all detected. The check skips icons clipped by the edge or hidden by UI. Read the level separately.

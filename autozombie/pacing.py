@@ -32,7 +32,7 @@ class PacingConfig:
 
     def __post_init__(self):
         if type(self.enabled) is not bool:
-            raise ValueError("pacing.enabled peab olema true või false.")
+            raise ValueError("pacing.enabled must be true or false.")
         limits = {"reaction_delay": (0, 3), "cycle_delay": (0, 2), "click_hold": (0.02, 0.3),
                   "break_interval": (30, 7200), "break_duration": (0, 300)}
         for name, (lower, upper) in limits.items():
@@ -40,14 +40,14 @@ class PacingConfig:
             high = getattr(self, name + "_max_seconds")
             if (type(low) not in (int, float) or type(high) not in (int, float)
                     or not math.isfinite(low) or not math.isfinite(high) or not lower <= low <= high <= upper):
-                raise ValueError(f"pacing.{name}: vaja on kasvavat vahemikku {lower}–{upper} sekundit.")
+                raise ValueError(f"pacing.{name} must specify an ascending range between {lower} and {upper} seconds.")
 
     @classmethod
     def load(cls, path: Path):
         try:
             return cls(**json.loads(path.read_text(encoding="utf-8")))
         except TypeError as exc:
-            raise ValueError("pacing.json sisaldab tundmatuid või vigaseid seadistusvälju.") from exc
+            raise ValueError("pacing.json contains unknown or invalid settings.") from exc
 
 
 class ActivityPacer:
@@ -68,9 +68,9 @@ class ActivityPacer:
 
     def _check(self):
         if self.interrupted():
-            raise PacingInterrupted("Kasutaja sisend tuvastati tempo ootamise ajal – peatun.")
+            raise PacingInterrupted("User input detected while waiting. Stopping.")
         if self.wall_clock() >= self.deadline:
-            raise PacingDeadline("Sessiooni ajapiir täis.")
+            raise PacingDeadline("Session time limit reached.")
 
     def _wait(self, seconds):
         end = self.monotonic() + seconds

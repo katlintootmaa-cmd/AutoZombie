@@ -15,28 +15,28 @@ class WorkflowWindow:
         self.detector = WorkflowDetector(root / "assets/workflow")
         self.session = DryRunSession()
         self.window = tk.Toplevel(app.window)
-        self.window.title("AutoZombie · Rünnaku simulatsioon")
+        self.window.title("AutoZombie · Attack simulation")
         self.window.geometry("820x600")
         self.window.protocol("WM_DELETE_WINDOW", self.window.withdraw)
         body = ttk.Frame(self.window, padding=16)
         body.pack(fill="both", expand=True)
-        ttk.Label(body, text="Rünnaku simulatsioon", font=("Segoe UI", 18, "bold")).pack(anchor="w")
-        ttk.Label(body, text="Näitab järgmist kavandatud sammu. Mängu klikke, oste ega esemete kasutamist ei tehta.", wraplength=770).pack(anchor="w", pady=8)
+        ttk.Label(body, text="Attack simulation", font=("Segoe UI", 18, "bold")).pack(anchor="w")
+        ttk.Label(body, text="Preview the next proposed step. The simulation never clicks in the game, makes purchases or uses items.", wraplength=770).pack(anchor="w", pady=8)
         controls = ttk.Frame(body)
         controls.pack(fill="x", pady=8)
-        ttk.Label(controls, text="Meeskond").pack(side="left", padx=(0, 6))
+        ttk.Label(controls, text="Squad").pack(side="left", padx=(0, 6))
         self.squad = tk.StringVar(value="1")
         ttk.Combobox(controls, textvariable=self.squad, values=["1", "2", "3", "4"], state="readonly", width=3).pack(side="left", padx=(0, 10))
-        app.button(controls, "Analüüsi põhiakna pilti", lambda: self.inspect(False))
-        app.button(controls, "Loe seadmest ja analüüsi", lambda: self.inspect(True))
+        app.button(controls, "Analyze main window image", lambda: self.inspect(False))
+        app.button(controls, "Capture from device and analyze", lambda: self.inspect(True))
         second = ttk.Frame(body)
         second.pack(fill="x", pady=6)
-        app.button(second, "Alusta uut simulatsiooni", self.reset)
-        app.button(second, "Kontrolli salvestatud pildiseeriat", self.replay)
-        app.button(second, "Õpeta märgistatud piltidest", self.train)
+        app.button(second, "Start new simulation", self.reset)
+        app.button(second, "Review saved screenshots", self.replay)
+        app.button(second, "Train on labeled images", self.train)
         self.text = tk.Text(body, wrap="word", font=("Segoe UI", 11), padx=10, pady=10)
         self.text.pack(fill="both", expand=True, pady=10)
-        self.show_text("Ava põhiaknas pilt või vali ühendatud BlueStacksi seade. Seejärel analüüsi vaadet.")
+        self.show_text("Open an image in the main window or select a connected BlueStacks device, then analyze the screen.")
 
     def show(self):
         self.window.deiconify()
@@ -50,19 +50,19 @@ class WorkflowWindow:
 
     def reset(self):
         self.session = DryRunSession()
-        self.show_text("Uus simulatsioon. Mängu olekut ei muudeta.")
+        self.show_text("New simulation started. Game state is unaffected.")
 
     def inspect(self, fresh):
         squad = int(self.squad.get())
         if fresh:
             executable, serial = self.app.adb_path.get(), self.app.serial.get()
             if not serial:
-                self.app.error(ValueError("Vali põhiaknas BlueStacksi seadme ID."))
+                self.app.error(ValueError("Select a BlueStacks device ID in the main window."))
                 return
             get_image = lambda: Adb(executable).screenshot(serial)
         else:
             if self.app.image is None:
-                self.app.error(ValueError("Ava põhiaknas ekraanipilt."))
+                self.app.error(ValueError("Open a screenshot in the main window."))
                 return
             snapshot = self.app.image.copy()
             get_image = lambda: snapshot
@@ -79,29 +79,29 @@ class WorkflowWindow:
             image, result = value
             self.app.set_image(image)
             observation, proposal = result["observation"], result["proposal"]
-            lines = [f"Vaade: {SCREEN_NAMES[observation['screen']]}", f"Samm: {result['step']}", "",
+            lines = [f"Screen: {SCREEN_NAMES[observation['screen']]}", f"Step: {result['step']}", "",
                      proposal["explanation"]]
             learned = observation.get("learned")
             if learned:
-                names = {**SCREEN_NAMES, "rally": "Rally’de vaade"}
-                lines += ["", f"Õpitud mudel: {names.get(learned['label'], learned['label'])}."]
+                names = {**SCREEN_NAMES, "rally": "Rally screen"}
+                lines += ["", f"Trained model: {names.get(learned['label'], learned['label'])}."]
                 if learned["abstained"]:
-                    lines += ["Õpitud mudel jättis vaate määramata."]
+                    lines += ["The trained model could not identify the screen."]
                 elif not learned["agrees_with_markers"]:
-                    lines += ["Mudeli ja mallide hinnangud erinevad. Vaata pilt üle; mudel ei anna tegevusluba."]
+                    lines += ["The model and templates disagree. Review the screenshot manually. Model predictions alone cannot authorize actions."]
                 else:
-                    lines += ["Õpitud mudeli ja mallide vaatehinnangud ühtivad."]
+                    lines += ["The trained model and templates agree on the screen."]
             if observation["squads"]:
-                lines += ["", "Meeskonnad: " + ", ".join(f"{n}: {SQUAD_NAMES[state]}" for n, state in observation["squads"].items())]
+                lines += ["", "Squads: " + ", ".join(f"{n}: {SQUAD_NAMES[state]}" for n, state in observation["squads"].items())]
             if proposal["point"]:
-                lines += [f"Kavandatud punkti asukoht: {tuple(proposal['point'])}"]
+                lines += [f"Proposed coordinates: {tuple(proposal['point'])}"]
             if proposal["missing_checks"]:
-                lines += ["", "Veel kontrollida:"] + [f"• {check}" for check in proposal["missing_checks"]]
+                lines += ["", "Still to verify:"] + [f"• {check}" for check in proposal["missing_checks"]]
             if result["repeated_frame"]:
-                lines += ["", "Sama pilt: simulatsiooni samm ei edene."]
-            lines += ["", "Tegevusi ei käivitatud. Sihtmärgi taseme ja stamina arvuline lugemine on veel lisamata."]
+                lines += ["", "The screenshot is unchanged. The simulation stays on this step."]
+            lines += ["", "No actions were sent. The simulation cannot read numeric target levels or stamina yet."]
             self.show_text("\n".join(lines))
-            self.app.status.set("Rünnaku simulatsiooni tulemus on eraldi aknas.")
+            self.app.status.set("Attack simulation results are in a separate window.")
         self.app.task(operation, done)
 
     def train(self):
@@ -113,24 +113,24 @@ class WorkflowWindow:
         def done(result):
             report, self.detector = result
             self.session = DryRunSession()
-            self.show_text(f"Õpetatud pilte: {report['training_count']}\n"
-                           f"Eraldi hindamispilte: {report['evaluation_count']}\n"
-                           f"Õigeid vaateid: {report['correct']}/{report['evaluation_count']}\n\n"
-                           "Mudel on laaditud. See tunneb ekraanivaateid; rünnakuid ega oste ei tee.\n"
-                           "Aruanne: data/models/screens.json\n"
-                           "Õpetatakse ainult üle vaadatud ja märgistatud pilte; uued failid ei saa automaatselt oletuslikke märgendeid.")
-            self.app.status.set("Kohalik ekraanivaadete mudel on uuesti õpetatud ja laaditud.")
+            self.show_text(f"Training images: {report['training_count']}\n"
+                           f"Separate evaluation images: {report['evaluation_count']}\n"
+                           f"Correct predictions: {report['correct']}/{report['evaluation_count']}\n\n"
+                           "Model loaded. It identifies game screens and never attacks or makes purchases.\n"
+                           "Report: data/models/screens.json\n"
+                           "Training uses only reviewed, labeled images. New files need manual labels.")
+            self.app.status.set("The local screen model has been retrained and loaded.")
         self.app.task(operation, done)
 
     def replay(self):
         squad = int(self.squad.get())
 
         def done(report):
-            lines = [f"Kontrollitud pilte: {report['frame_count']}", ""]
+            lines = [f"Screenshots checked: {report['frame_count']}", ""]
             for result in report["results"]:
                 lines += [f"{result['file']}: {SCREEN_NAMES[result['observation']['screen']]} → {result['proposal']['action']}"]
-            lines += ["", "Raport: runs/workflow/replay.json", "Pildiseerias võib samme puudu olla; see ei ole sõltumatu kvaliteedihinnang."]
+            lines += ["", "Report: runs/workflow/replay.json", "The screenshot sequence may omit steps. Independent evaluation requires a separate dataset."]
             self.show_text("\n".join(lines))
-            self.app.status.set("Salvestatud piltide simulatsioon on valmis.")
+            self.app.status.set("Saved screenshot simulation complete.")
         self.app.task(lambda: replay(self.detector, self.root / "data/captures",
                                     self.root / "runs/workflow/replay.json", squad), done)

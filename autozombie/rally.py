@@ -15,16 +15,16 @@ from .screen_model import DIMENSIONS, features as screen_features
 
 
 LABELS = {
-    "rally_list": "Rally’de loend",
-    "golden_details": "Golden Zombie rally info",
-    "other_rally": "Muu rally – jäta vahele",
-    "squad_select": "Meeskonna valik",
-    "joined": "Liitumine kinnitatud",
-    "blocked": "Liitumine pole võimalik",
-    "stamina_inventory": "Stamina esemete varu",
-    "stamina_offer": "Stamina diamondiostu pakkumine",
-    "stamina_result": "Stamina lisamise tulemus",
-    "unknown": "Muu vaade / laadimine",
+    "rally_list": "Rally list",
+    "golden_details": "Golden Zombie rally details",
+    "other_rally": "Other rally (skip)",
+    "squad_select": "Squad selection",
+    "joined": "Join confirmed",
+    "blocked": "Cannot join",
+    "stamina_inventory": "Stamina item inventory",
+    "stamina_offer": "Stamina offer for diamonds",
+    "stamina_result": "Stamina refill result",
+    "unknown": "Other screen / loading",
 }
 SPLITS = {"train", "eval"}
 
@@ -53,19 +53,19 @@ class RallyDataset:
         records = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
         for row in records:
             if row["label"] not in LABELS or row["split"] not in SPLITS:
-                raise ValueError("Õppeandmetes on tundmatu märgend või jaotus.")
+                raise ValueError("The dataset contains an unknown label or split.")
             self.sample_path(row)
         return records
 
     def sample_path(self, row: dict) -> Path:
         path = (self.root / row["file"]).resolve()
         if not path.is_relative_to(self.root.resolve()):
-            raise ValueError("Õppepildi asukoht peab jääma andmekausta sisse.")
+            raise ValueError("The training image must be inside the data directory.")
         return path
 
     def new_session(self, split: str) -> str:
         if split not in SPLITS:
-            raise ValueError("Vali õppe- või hindamisseanss.")
+            raise ValueError("Select a training or evaluation session.")
         session = uuid4().hex
         folder = self.root / session
         folder.mkdir(parents=True)
@@ -77,20 +77,20 @@ class RallyDataset:
 
     def add(self, image: Image.Image, label: str, session: str) -> dict:
         if label not in LABELS:
-            raise ValueError("Vali ekraanile õige märgend.")
+            raise ValueError("Select the correct label for the screen.")
         if len(session) != 32 or any(c not in "0123456789abcdef" for c in session):
-            raise ValueError("Alusta uut õppeseanssi.")
+            raise ValueError("Start a new training session.")
         folder = self.root / session
         metadata = json.loads((folder / "session.json").read_text(encoding="utf-8"))
         split = metadata["split"]
         if split not in SPLITS:
-            raise ValueError("Vigane seansi jaotus.")
+            raise ValueError("Invalid session split.")
         digest = image_hash(image)
         records = self.records()
         if len(records) >= 500:
-            raise ValueError("Õppeandmete piir on 500 pilti. Arhiveeri olemasolev andmekogu.")
+            raise ValueError("The dataset has reached 500 images. Archive it before collecting more.")
         if any(row["sha256"] == digest for row in records):
-            raise ValueError("Sama pilt on juba salvestatud. Võta uus näide; ära kasuta õppepilti hindamiseks.")
+            raise ValueError("This image is already saved. Capture a new example and keep training images out of evaluation.")
         row = {"session": session, "split": split, "label": label, "sha256": digest,
                "file": f"{session}/{uuid4().hex}.png", "size": list(image.size)}
         image.convert("RGB").save(self.sample_path(row))
@@ -116,7 +116,7 @@ class RallyModel:
 
     def __init__(self, vectors, labels, size, max_distance=0.25, min_margin=0.08):
         if not 0 < max_distance <= 1 or not 0 <= min_margin <= 2:
-            raise ValueError("Vigased tuvastuspiirid.")
+            raise ValueError("Invalid detection thresholds.")
         self.vectors = np.asarray(vectors, dtype=np.float32)
         self.labels = np.asarray(labels, dtype=str)
         self.size = tuple(int(value) for value in size)
@@ -126,7 +126,7 @@ class RallyModel:
                 or len(self.vectors) != len(self.labels) or len(self.labels) == 0
                 or not np.isfinite(self.vectors).all()
                 or any(label not in LABELS for label in self.labels)):
-            raise ValueError("Vigane rally mudel.")
+            raise ValueError("Invalid rally model.")
         self.classes = sorted(set(self.labels.tolist()))
         indices = np.asarray([self.classes.index(label) for label in self.labels])
         self.mean = self.vectors.mean(axis=0)
@@ -138,7 +138,7 @@ class RallyModel:
 
     def predict(self, image: Image.Image) -> Prediction:
         if image.size != self.size:
-            return Prediction("unknown", None, "Eraldusvõime erineb õppepiltidest.")
+            return Prediction("unknown", None, "The resolution differs from that of the training images.")
         vector = features(image)
         scores = ((vector - self.mean) / self.scale) @ self.weights + self.priors
         ranking = np.argsort(scores)
@@ -146,10 +146,10 @@ class RallyModel:
         margin = float(scores[ranking[-1]] - scores[ranking[-2]]) if len(ranking) > 1 else 1.0
         distance = float(np.sqrt(np.mean((self.vectors[self.labels == label] - vector) ** 2, axis=1)).min())
         if distance > self.max_distance:
-            return Prediction("unknown", distance, "Pilt erineb õpitud näidetest liiga palju.")
+            return Prediction("unknown", distance, "The image differs too much from the training examples.")
         if margin < self.min_margin:
-            return Prediction("unknown", distance, "Kaks ekraanietappi on liiga sarnased.")
-        return Prediction(label, distance, "Visuaalne ekraanietapp; liitumise eeltingimused kontrollimata.")
+            return Prediction("unknown", distance, "Two screen stages are too similar.")
+        return Prediction(label, distance, "The model identified a screen stage. Join requirements still need verification.")
 
     def save(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -162,7 +162,7 @@ class RallyModel:
     def load(cls, path: Path):
         with np.load(path, allow_pickle=False) as data:
             if int(data["version"]) != 2:
-                raise ValueError("Tundmatu mudeliversioon. Õpeta rally mudel uuesti.")
+                raise ValueError("Unknown model version. Retrain the rally model.")
             return cls(data["vectors"], data["labels"], data["size"],
                        float(data["max_distance"]), float(data["min_margin"]))
 
@@ -173,28 +173,28 @@ def train(dataset: RallyDataset, output: Path) -> dict:
     evaluation = [row for row in records if row["split"] == "eval"]
     counts = Counter(row["label"] for row in training)
     if sum(count >= 2 for count in counts.values()) < 2:
-        raise ValueError("Vaja on vähemalt kahe ekraanietapi kohta kaht erinevat õppepilti.")
+        raise ValueError("Provide at least two distinct training images per stage for at least two screen stages.")
     if not evaluation:
-        raise ValueError("Lisa ka eraldi hindamisseansi pilte; õppepilte ei hinnata iseenda peal.")
+        raise ValueError("Add images from a separate evaluation session.")
     if {r["session"] for r in training} & {r["session"] for r in evaluation}:
-        raise ValueError("Õppe- ja hindamisseansid peavad olema erinevad.")
+        raise ValueError("Training and evaluation sessions must be separate.")
     if {r["sha256"] for r in training} & {r["sha256"] for r in evaluation}:
-        raise ValueError("Õppe- ja hindamispildid kattuvad.")
+        raise ValueError("Training and evaluation images overlap.")
     sizes = {tuple(row["size"]) for row in records}
     if len(sizes) != 1:
-        raise ValueError("Kõik rally õppe- ja hindamispildid peavad olema sama eraldusvõimega.")
+        raise ValueError("All rally training and evaluation images must have the same resolution.")
     vectors = []
     for row in training:
         with Image.open(dataset.sample_path(row)) as image:
             if list(image.size) != row["size"] or image_hash(image) != row["sha256"]:
-                raise ValueError("Õppepilt on pärast märgistamist muutunud.")
+                raise ValueError("A training image changed after labeling.")
             vectors.append(features(image))
     model = RallyModel(vectors, [row["label"] for row in training], sizes.pop())
     results = []
     for row in evaluation:
         with Image.open(dataset.sample_path(row)) as image:
             if list(image.size) != row["size"] or image_hash(image) != row["sha256"]:
-                raise ValueError("Hindamispilt on pärast märgistamist muutunud.")
+                raise ValueError("An evaluation image changed after labeling.")
             prediction = model.predict(image)
         results.append({"file": row["file"], "expected": row["label"], **asdict(prediction)})
     report = {"method": "multiclass_ridge_regression_cpu", "scope": "golden_zombie_only",

@@ -6,7 +6,7 @@ def parse_join_limit(value: str) -> int | None:
         return None
     limit = int(value)
     if limit <= 0:
-        raise ValueError("Kasuta positiivset täisarvu või unlimited.")
+        raise ValueError("Enter a positive integer or unlimited.")
     return limit
 
 
@@ -15,7 +15,7 @@ def parse_attack_limit(value: str) -> int | None:
         return None
     limit = int(value)
     if not 0 <= limit <= 100:
-        raise ValueError("Kasuta arvu 0–100 või unlimited.")
+        raise ValueError("Enter a number from 0 to 100 or unlimited.")
     return limit
 
 
@@ -24,5 +24,5 @@ def parse_refill_limit(value: str) -> int | None:
         return None
     limit = int(value)
     if limit < 0:
-        raise ValueError("Kasuta mittenegatiivset täisarvu või unlimited.")
+        raise ValueError("Enter a nonnegative integer or unlimited.")
     return limit

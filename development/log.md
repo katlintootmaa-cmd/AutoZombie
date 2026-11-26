@@ -1,9 +1,10 @@
 # AutoZombie arenduslogi
 
-Siin on kuupäevade kaupa kirjas arendusotsused, muudatused ja kontrollid. Pikemad lood on [arendusblogis](blogi/README.md).
+Siin on kuupäevade kaupa kirjas arendusotsused, muudatused ja kontrollid. Pikemad lood on [arendusblogis](blog/README.md).
 
 ## 2026-11-26
 
+- Lühendasin `README.md` kiirjuhendiks. Tõstsin töölaua töövood ja agendi seadistused eraldi juhenditesse ning tehnilise ülevaate ja väljalaske kriteeriumid faili `PLAN.md`. Viisin rally mudeli 13.11.2026 hindamistulemused arenduslogisse ning salvestatud meeskonnavalikute taasesituse juhise faili `MY_STYLE.md`. Kontrollisin 17 kohalikku Markdowni linki koos jaotiste ankrutega ning käivitasin `git diff --check`.
 - Valmistasin avaliku GitHubi repositooriumi jaoks ette projekti lähtekoodi, seadistused, mallid, testid ja dokumentatsiooni. Lisasin faili `.gitignore` kohalikud rally kontrollpildid ja kohaliku Claude seadistusfaili. Automaattestid. Käivitasin `unittest discover -s tests`, 214 testi läbisid ja 11 jäeti vahele.
 - Sidusin kohaliku AutoZombie Git-hoidla GitHubi repositooriumiga. `origin` osutab projektile `katlintootmaa-cmd/AutoZombie` ja kohalik `main` jälgib haru `origin/main`. Kontrollisin seost käskudega `git remote -v` ja `git status --short --branch`. Kohalik README ja ülejäänud projektifailid jäid kohalikuks.
 - Jagasin töö kolmeks. Üks agent töötas ADB ekraanilugemise taastumisega, teine kuldse zombi marsikinnitusega ja kolmas marsikella numbri 9 tuvastusega. Ühendasin muudatused ja lõpetasin marsikinnituse kontrollid.
@@ -15,9 +16,10 @@ Siin on kuupäevade kaupa kirjas arendusotsused, muudatused ja kontrollid. Pikem
 - Lisasin juurkausta faili `KÄSKLUSED.txt` faili `.gitignore`. Ajutises Git-hoidlas kinnitas `git check-ignore`, et reegel kehtib juurkausta faili kohta.
 - Kontrollisin käivitusfailide, agendi, taustarežiimi ja töölauatööriistade failisõltuvusi. Ajutises proovikoopias töötasid jahi, rally ja marsijärjekorra tuvastus ning mallipõhine simulatsioon. BlueStacksist lugesin 720 × 1280 kaadri ja lõpetasin proovikäivituse nulli March-käsuga. Testkeskkonnas peatus töölaua avamine Tcl-i `init.tcl` veaga nii originaalkaustas kui ka proovikoopias. Leidsin, et suurimad eraldi arhiveeritavad materjalid on varasemad sessioonid, mängustiili salvestused ja YOLO katsed. Agendi varasemate sihtmärkide mälu on failis `runs/target-memory.npz`.
 - Kirjutasin `README.md` algusse AutoZombie projekti ülevaate, kuus funktsiooni, tehnilise ülesehituse, etapiviisilise arendusplaani ja väljalaske kriteeriumid. Kontrollisin jaotisi, funktsioonide arvu ja kohalike linkide sihtfaile. Avaldasin plaaniosa faili `README.md` kujul [GitHubis](https://github.com/katlintootmaa-cmd/AutoZombie) ning võrdlesin avaldatud sisu kohaliku plaaniosaga.
-- Lisasin `Build-AutoZombie.ps1` ehitusskripti ning pakkisin PyInstalleri abil `dist/AutoZombie.exe`. `autozombie/paths.py` kopeerib EXE vaikefailid esmakäivitusel kausta `%LOCALAPPDATA%\AutoZombie`. Uuendasin käivitusjuhendit ja lisasin [arendusblogi postituse](blogi/windowsi-exe.md).
+- Lisasin `Build-AutoZombie.ps1` ehitusskripti ning pakkisin PyInstalleri abil `dist/AutoZombie.exe`. `autozombie/paths.py` kopeerib EXE vaikefailid esmakäivitusel kausta `%LOCALAPPDATA%\AutoZombie`. Uuendasin käivitusjuhendit ja lisasin [arendusblogi postituse](blog/windows-exe.md).
 - Automaattestid: 214 läbisid, 11 jäeti vahele. Eraldi kausta kopeeritud EXE avas töölaua ja simulatsiooni Windowsi süsteemiteega, analüüsis salvestatud sihtmärgipilti ning kirjutas tulemuse kasutajakausta. Korduval käivitusel säilis muudetud seadistus. Ühendamata seadme proovis käivitas EXE BlueStacksi ADB ja tagastas seadme oleku vea.
 - Päris seadme kontroll: lugesin ADB adapteriga BlueStacksi seadmelt `emulator-5554` 720 × 1280 ekraanipildi. Mängule sisendkäske ei saadetud.
+- Nimetasin eestikeelsed Markdowni failid ja kaustad ingliskeelseks: `arendus/logi.md` → `development/log.md`, `arendus/blogi/` → `development/blog/` koos postitustega (`bluestacks-background.md`, `golden-zombie-search.md`, `march-confirmation.md`, `windows-exe.md`), `docs/kasutusjuhend.md` → `docs/user-guide.md` ning agendid `zombie-architect`, `zombie-developer`, `zombie-tester` ja `zombie-reviewer` (`agents/` ja `.claude/agents/`). Uuendasin viited ja logi vanad ankrud ingliskeelsete pealkirjade järgi. Kõigi 22 Markdowni faili kohalikud lingid ja ankrud avanevad.
 
 ## 2026-11-25
 
@@ -33,5 +35,5 @@ Siin on kuupäevade kaupa kirjas arendusotsused, muudatused ja kontrollid. Pikem
 
 ## 2026-11-13
 
-- Algse prototüübi töövood hõlmasid BlueStacksi piltide kogumist, mallipõhist tuvastust, rally ekraanide õpetamist ja klikkideta rünnaku simulatsiooni. [Projekti algne töövoog](../README.md#rünnaku-simulatsioon)
-- Rally ekraanietappide õpetamiseks vaatasin üle 28 pilti ja parandasin üheksa märgendit. Eraldi hindamisseansil tundis mudel õigesti ära kolm pilti neljast ja jättis neljanda määramata. [Rally’de õpetamise tulemused](../README.md#golden-zombie-rallyde-õpetamine)
+- Algse prototüübi töövood hõlmasid BlueStacksi piltide kogumist, mallipõhist tuvastust, rally ekraanide õpetamist ja klikkideta rünnaku simulatsiooni. [Projekti algne töövoog](../docs/user-guide.md#attack-simulation)
+- Rally ekraanietappide õpetamiseks vaatasin üle 28 pilti ja parandasin üheksa märgendit. Eraldi hindamisseansil tundis mudel õigesti ära kolm pilti neljast ja jättis neljanda määramata. Rally info etapil oli vaid üks õppepilt ning muu rally ja blokeeritud liitumise kohta puudusid õppepildid. [Rally’de õpetamise juhend](../docs/user-guide.md#golden-zombie-rally-training)

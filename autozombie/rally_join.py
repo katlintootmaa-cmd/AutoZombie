@@ -74,9 +74,9 @@ def load_config(path: Path | None = None) -> dict:
     config = json.loads((path or ROOT / "configs" / "rally.json").read_text(encoding="utf-8"))
     limit = config.get("join_only_squads_at_base_or_max_march_seconds")
     if not isinstance(limit, int) or not 0 <= limit < 60:
-        raise ValueError("configs/rally.json: marsi ajapiir puudub või on vigane.")
+        raise ValueError("configs/rally.json is missing a valid march time limit.")
     if not set(config.get("allowed_targets", [])) <= {"golden_zombie", "zombie_boss"}:
-        raise ValueError("configs/rally.json: tundmatu rally sihtmärk.")
+        raise ValueError("configs/rally.json specifies an unknown rally target.")
     return config
 
 
@@ -257,27 +257,27 @@ def decide_dispatch(image: Image.Image, config: dict | None = None) -> JoinDecis
     config = config or load_config()
     limit = config["join_only_squads_at_base_or_max_march_seconds"]
     if image.size != SIZE:
-        return JoinDecision("skip", "Toetatud on ainult 720 × 1280 pilt.")
+        return JoinDecision("skip", "Only 720 × 1280 screenshots are supported.")
     gray = _gray(image)
     march_template = _asset(ROOT / "assets" / "workflow" / "march_button.png")
     march_score, march_point = _best(gray, march_template, (100, 600, 620, 1200))
     if march_score < 0.9:
-        return JoinDecision("skip", "March nuppu ei leitud – see pole meeskonna valik.")
+        return JoinDecision("skip", "The March button was not found. Open the squad selection screen.")
     squads = squad_bar(image)
     selected = [s for s in squads if s["selected"]]
     digits = read_march_digits(image)
     if len(selected) != 1:
-        return JoinDecision("skip", "Valitud meeskonda ei õnnestunud kindlalt tuvastada.",
+        return JoinDecision("skip", "Could not identify the selected squad with confidence.",
                             squads=squads, march_digits=digits)
     chosen = selected[0]
     if chosen["state"] == "idle":
-        return JoinDecision("march", f"Meeskond {chosen['slot']} on baasis.", march_point, squads, digits)
+        return JoinDecision("march", f"Squad {chosen['slot']} is at base.", march_point, squads, digits)
     if chosen["state"] == "returning" and march_within(digits, limit):
-        return JoinDecision("march", f"Meeskond {chosen['slot']} tuleb tagasi ja marss on ≤ {limit} s.",
+        return JoinDecision("march", f"Squad {chosen['slot']} is returning and its march time is at most {limit} s.",
                             march_point, squads, digits)
     idle = [s for s in squads if s["state"] == "idle"]
     if idle:
-        return JoinDecision("select_squad", f"Valitud meeskond {chosen['slot']} ei vasta reeglile; vali baasis "
-                            f"olev meeskond {idle[0]['slot']}.", idle[0]["point"], squads, digits)
-    return JoinDecision("skip", f"Ükski meeskond pole baasis ega jõua ≤ {limit} s.",
+        return JoinDecision("select_squad", f"Squad {chosen['slot']} is ineligible. Select squad "
+                            f"{idle[0]['slot']}, which is at base.", idle[0]["point"], squads, digits)
+    return JoinDecision("skip", f"No squad is at base or within the {limit} s march limit.",
                         squads=squads, march_digits=digits)

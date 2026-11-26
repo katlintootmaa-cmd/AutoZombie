@@ -112,7 +112,7 @@ class DetectorTests(unittest.TestCase):
         result = propose(observation)
         self.assertEqual(result.action, "inspect_target")
         self.assertFalse(result.execution_allowed)
-        self.assertIn("sihtmärgi tüüp ja tase", result.missing_checks)
+        self.assertIn("target type and level", result.missing_checks)
 
     def test_color_gate_rejects_red_even_when_shape_is_not_considered(self):
         orange = np.full((20, 20, 3), (255, 160, 40), dtype=np.uint8)

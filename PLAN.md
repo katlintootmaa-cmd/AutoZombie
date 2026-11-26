@@ -1,267 +1,190 @@
-# AutoZombie arendusplaan
+# AutoZombie development plan
 
-## 1. Eesmärk ja ulatus
+## Architecture and release plan
 
-Koostatud 13.11.2026.
+- **Python and Tkinter** provide the desktop app, command line and workflows.
+- **BlueStacks and Android Debug Bridge (ADB)** find the emulator, capture frames and send background input.
+- **OpenCV, Pillow and NumPy** support template matching, image display and local screen classification.
+- **JSON and JSONL** store session settings and event logs.
+- **PowerShell and `unittest`** handle setup and automated tests.
 
-Kasutaja valitud keskkond: Windowsi Android-emulaator.
-Esimene töövoog: kaardilt Golden Zombie leidmine ja ründamine.
+Image analysis, decision logic and emulator input are separate. A recorded sequence can be used to test detection and decisions without an emulator.
 
-Esimene versioon teenindab ühte emulaatorit, ühte kontot ja ühte valitud meeskonda.
-Kaamera suurendus, ekraani eraldusvõime ja mängu keel fikseeritakse.
-Lisatud ulatus: Golden Zombie ja Zombie Bossi rally’dega liitumise õpetamine
-(Zombie Boss lisati kasutaja otsusel 13.11.2026).
-Kaardijaht ja rally’ga liitumine on eraldi töövood. Teiste mängijate ründamine
-ei kuulu esimese versiooni ulatusse. Stamina täiendamise erand on kirjeldatud allpool;
-muud ostud ja muude esemete automaatne kasutamine ei kuulu ulatusse.
+### Milestones
 
-Kasutaja lisatud stamina luba: kasutada võib kõiki 10- ja 50-stamina esemeid
-(reserv 0); diamondiostu lubatud täpsed hinnad on 300 ja 500 ühe ostu kohta.
-Esmalt kasuta esemeid vastavalt järgmise tegevuse vajadusele. Kõrgema või muu
-hinna ning lugematu hinna korral ära osta. Iga lisamise järel kinnita tulemus
-ning loe varu, hind ja stamina uuesti. Ootel tehingut ei korrata.
-Reeglid on `configs/stamina.json` ja `autozombie/stamina.py` failides;
-ekraanituvastuse ja mängus tehtavate tegevustega ühendamine on veel ees.
+1. Fix the supported game view and collect samples of the world map, target details, squad selection, march queue and rallies. Include lookalikes such as gold mines and occupied targets.
+2. Calibrate templates and evaluate screen, target and march clock detection on images from separate playthroughs.
+3. Replay hunting and rally workflows on recorded frames. Test unexpected screens, stale frames, duplicate commands, pop-ups and interrupted ADB connections.
+4. Test hunt and rally modes separately in a supported BlueStacks setup. Compare dispatched commands with visible outcomes and test interruption.
+5. Repeat reliability checks in a longer session. Document supported settings, startup and known limitations.
 
-Rally õpetamise esimene teostus kogub käsitsi märgistatud ekraanipilte ning
-õpetab kohalikku ekraanietappide klassifikaatorit. Õppe- ja hindamisseansid
-hoitakse lahus; identsete piltide korduskasutus on keelatud. Mudel salvestatakse
-koos hindamisaruandega. See etapp ei saada mängu liitumiskäske.
+### Release criteria
 
-Edasine rally töövoog: loend → sihtmärgi kontroll → liitumisvõimaluse kontroll
-→ meeskonna valik → saatmine → liitumise kinnituse kontroll.
-Enne käskude lisamist tuleb tegelikel piltidel kinnitada Golden Zombie tüüp,
-lubatud tase, vaba koht ja aeg, vaba meeskond ning tegelik stamina kasutus.
-Muud kui Golden Zombie või Zombie Bossi rally’d, täis või aegunud rally’d ning tundmatud vaated jäetakse vahele.
+- Follow the guide on a fresh Windows setup and capture a 720 × 1280 PNG from the user's selected BlueStacks device.
+- Correctly classify at least 95% of supported screens in an independent evaluation set. The evaluation set's ordinary zombies, gold mines and occupied targets must yield zero attack proposals.
+- Replay recorded screenshots and display each proposed step and reason while sending zero input to the emulator.
+- In a supervised device trial, each confirmed attack corresponds to a new outgoing march by the same squad. A pending or unconfirmed March command is never repeated. Rally joins require an open slot and a squad within the configured march limit.
+- After a connection interruption or ambiguous screen, suspend actions until a fresh, suitable frame is available. User interruption ends the session and the log gives the reason.
+- Automated tests pass. Device trial results and known limitations are documented.
 
-Tehniline ühendus ja täpne mänguvoog vajavad emulaatoris kinnitamist.
-Praegu ei ole kontrollitud, milliseid otsingunuppe mäng Golden Zombie jaoks pakub,
-milline on rünnaku hind ega kuidas kuvatakse vaba meeskonda.
+## 1. Objective and scope
 
+Drafted November 13, 2026.
 
+The user chose a Windows Android emulator. The first workflow finds and attacks Golden Zombies on the map.
 
-## 3. Arhitektuuriotsus: agent, mitte oma LLM-i treenimine
+The first version supports one emulator, one account and one selected squad at a fixed zoom level, resolution and game language. Training expanded to include Golden Zombie and Zombie Boss rally joins. The user added Zombie Boss on November 13, 2026.
 
-Soovitus on kombineerida pildituvastus, tekstilugemine ja olekumasin.
-LLM ei pea otsustama iga puudutust. Esimene prototüüp töötab ilma LLM-ita;
-vajaduse tõendamisel lisame olemasoleva nägemisvõimega mudeli.
+Map hunting and joining rallies are separate workflows. Attacking other players is outside the initial scope. Replenishing stamina is the sole exception for purchases or automated item use.
 
-Andmevoog:
+The user allows 10- and 50-stamina items down to a reserve of zero. A diamond purchase may cost exactly 300 or 500. Use items first, in amounts needed for the next action. Any other price or an unreadable price blocks the purchase. After each refill, verify the result and reread the item inventory, price and stamina. Wait for a pending transaction to resolve before taking another action. The rules are in `configs/stamina.json` and `autozombie/stamina.py`. Integration with screen recognition and live actions was planned at this stage.
 
-    Emulaator → ekraanipilt → tuvastus → struktureeritud vaatlus
-        → olekumasin → tegevusreeglite kontroll → tegevus
-        → uus ekraanipilt → tulemuse kontroll → logi
+The first rally training implementation collects manually labeled screenshots and trains a local screen-stage classifier. Training and evaluation use separate sessions and unique images. The model is saved with an evaluation report. This stage sends zero rally join commands.
 
-Komponendid:
+The planned rally workflow is list → verify target → check availability → select squad → dispatch → verify the join. Before adding commands, confirm the Golden Zombie type, allowed level, open slot and remaining time, squad availability and stamina spent on actual screenshots. Skip rally types other than Golden Zombie and Zombie Boss, full or expired rallies and unknown screens.
 
-| Komponent | Vastutus |
+Confirm the technical connection and exact game flow in the emulator. At this stage the Golden Zombie search controls, attack cost and squad availability display still needed verification.
+
+## 3. Architecture decision
+
+Combine image recognition, text reading and a state machine. The first prototype runs without an LLM. A vision-capable model could be added if a later need is established.
+
+    Emulator → screenshot → detection → structured observation
+        → state machine → action rule check → action
+        → fresh screenshot → outcome verification → log
+
+| Component | Responsibility |
 | --- | --- |
-| Seadmeadapter | ADB ühendus konkreetse seadme ID-ga, pildid, puudutused ja lohistamine |
-| Tuvastus | Ekraani olek, nupud, sihtmärgi liik, tase, stamina ja meeskonna olek |
-| Otsustusloogika | Järgmise lubatud sammu valik olemasoleva vaatluse põhjal |
-| Tegevuste kontroll | Piirangud, värske pilt, õige seade, lubatud ekraan ja tegevus |
-| Käivitaja | Üks tegevus korraga; enne uut tegevust eelmise tulemuse kontroll |
-| Logimine | Vaatlus, otsuse põhjus, tegevus, tulemus ja vea korral ekraanipilt |
+| Device adapter | ADB connection to a specific device ID, screenshots, taps and drags |
+| Detection | Screen state, buttons, target type and level, stamina and squad status |
+| Decision logic | Choose the next permitted step from the observation |
+| Action checks | Check limits, fresh frame, correct device and authorized screen and action |
+| Runner | Issue one action at a time and verify its outcome before issuing another |
+| Logging | Record observation, reason, action, outcome and a screenshot on error |
 
-OpenCV mallivõrdlus sobib esialgu stabiilsete nuppude ja ikoonide leidmiseks.
-Selle sobivust zombide tuvastamiseks hinnatakse päris piltidel; animatsioon,
-taust ja suurenduse muutus võivad nõuda teist meetodit. OCR loeb vajalikke
-numbrivälju, mitte kogu ekraani. Objektituvastusmudel lisatakse alles siis,
-kui lihtsam lahendus ei saavuta mõõdetud kvaliteeti.
+OpenCV template matching is a starting point for stable buttons and icons. Assess zombie detection on real images, since animations, scenery and scale changes may call for a different approach. Use OCR on the necessary numeric fields. Add an object detection model if simpler methods fail to meet the measured quality target.
 
-LLM-i võimalik hilisem roll on tundmatu ekraani kirjeldamine ja vea diagnoos.
-Mudeli väljund peab vastama skeemile ning läbima samad tegevusreeglid.
-Esimeses versioonis põhjustab tundmatu ekraan peatumise. Ekraanil olev tekst
-on sisendandmed, mitte agendi juhised; LLM ei saa piiranguid muuta ega
-käivitada suvalisi shellikäske. Pilveteenusesse saadetavatelt piltidelt
-lõigatakse välja mittevajalik vestlus- ja kontoinfo.
+An LLM could later describe unknown screens and diagnose failures. Its output must match the schema and pass the same action rules. In the first version an unknown screen pauses the workflow. Treat on-screen text as data. An LLM cannot change the action restrictions or run arbitrary shell commands. Crop irrelevant chat and account details from any screenshots sent to a cloud service.
 
-## 4. Esimese versiooni mänguvoog
+## 4. First-version game flow
 
-1. Kontrolli seadme ID-d, eraldusvõimet ja tuntud kaardivaadet.
-2. Leia sihtmärk. Eelista mängu enda Golden Zombie otsingut, kui see on olemas;
-   muidu kasuta piiratud kaardiala süstemaatilist läbivaatamist.
-3. Ava sihtmärgi info ning kontrolli selle tüüpi ja lubatud taset.
-4. Kontrolli valitud meeskonna valmisolekut ja värskelt loetud staminat.
-5. Kontrolli, et stamina pärast teadaoleva hinnaga rünnakut jääks reservist kõrgemale.
-6. Saada üks rünnak ja kontrolli uut ekraani ning marssi kinnitavat olekut.
-7. Oota meeskonna vabanemist; ära loe puudutust automaatselt õnnestunud rünnakuks.
-8. Märgi tulemus õnnestunuks ainult nähtava kinnituse alusel; muidu märgi teadmata.
-9. Korda kuni aja-, rünnakute või stamina piirini.
+1. Check the device ID, resolution and recognized map view.
+2. Find a target. Use the game's Golden Zombie search if available. Otherwise, check a limited map area systematically.
+3. Open the target details and verify the target type and allowed level.
+4. Check the selected squad's readiness and read stamina from a fresh frame.
+5. Confirm that stamina after the known attack cost will stay above the reserve.
+6. Dispatch once and check the next screen for evidence of a march.
+7. Wait for the squad to become available. A tap alone does not establish a successful attack.
+8. Record success only with visible confirmation. Otherwise, record the result as unknown.
+9. Repeat up to the time, attack or stamina limit.
 
-Olekud: MAP → TARGET_DETAILS → PRECHECK → DISPATCH → VERIFY → WAIT → MAP.
-Igal olekul on ooteaja ülempiir ja selge oodatav järgmine vaade.
-Tundmatu olek viib PAUSED olekusse; vigane ühendus STOPPED olekusse.
-Rünnakukäsku ei korrata pimesi: aegunud vastuse järel kontrollitakse kõigepealt,
-kas marss juba väljus. Kaardi läbivaatamisel peetakse külastatud alade arvestust
-ning seatakse otsingu aja ja ulatuse piir.
+States are MAP → TARGET_DETAILS → PRECHECK → DISPATCH → VERIFY → WAIT → MAP. Each state has a timeout and an expected next screen. An unknown state leads to PAUSED and a failed connection leads to STOPPED. After a timeout, check for an outgoing march before taking another action. Track visited map areas and limit search time and distance.
 
-## 5. Tehnoloogiad
+## 5. Technologies
 
-- Python: esmase prototüübi, pilditöötluse ja olekumasina jaoks.
-- Android SDK Platform-Tools / ADB: emulaatori ekraanipildid ja sisend.
-- OpenCV: ekraanipiirkonnad, mallivõrdlus ja tuvastuse visualiseerimine.
-- OCR teek: valik pärast mängu fondi ja numbriväljade võrdluskatset.
-- Pydantic: vaatluste, seadistuse ja lubatud tegevuste valideerimine.
-- pytest: salvestatud piltidel tuvastuse ning olekumasina sisulised testid.
-- JSONL: esimese versiooni sündmuslogi; eraldi andmebaasi pole esialgu vaja.
+- Python for the prototype, image processing and state machine.
+- Android SDK Platform-Tools / ADB for emulator screenshots and input.
+- OpenCV for screen regions, template matching and visualizing detections.
+- An OCR library selected after testing the game's font and number fields.
+- Pydantic for validating observations, settings and permitted actions.
+- pytest for detection and state machine tests on saved images.
+- JSONL for the first-version event log. A database can wait.
 
-Sõltuvused lukustatakse pärast keskkonna kontrolli. Veebiliides, oma mudeli
-treenimine ja mitme agendi süsteem jäävad hilisemaks, kui nende vajadus selgub.
+Pin dependencies after checking the environment. Consider a web UI, custom model training and a multi-agent system later if needed.
 
-## 6. Arendusetapid ja valmimise tingimused
+## 6. Development phases and acceptance criteria
 
-### A. Keskkond ja käsitsi töövoog
+### A. Environment and manual workflow
 
-Selgita emulaatori nimi, ADB kättesaadavus, mängu keel ja eraldusvõime.
-Kirjelda üks edukas ja üks ebaõnnestunud käsitsi rünnak ning kogu nende pildid.
-Alustuseks kogu ligikaudu 30–50 märgistatud pilti, sealhulgas negatiivsed näited:
-tavaline zombi, mängija baas, liiga kõrge tase, hõivatud meeskond, ebapiisav
-stamina, hüpikaken ja ühenduse katkemine.
+Identify the emulator, ADB availability, game language and resolution. Describe one successful and one unsuccessful manual attack and collect screenshots. Start with roughly 30–50 labeled images, including ordinary zombies, player bases, levels above the limit, busy squads, insufficient stamina, pop-ups and a disconnected device.
 
-Valmis: sisendväljad, ekraanivaated ja nähtavad õnnestumise tunnused on kirjas.
+Completion requires documented inputs, screen states and visible success indicators.
 
-### B. Tuvastus salvestatud piltidel
+### B. Detection on recorded images
 
-Ehita analüüsikäsk, mis märgib pildile leitud objektid ning tagastab vaatluse.
-Hoia eraldi arendus- ja hindamispildid; sama salvestuse kõrvutised kaadrid
-ei tohi sattuda mõlemasse komplekti. Lisa eri taustad ja animatsioonifaasid.
+Build an analysis command that marks detected objects and emits an observation. Use separate development and evaluation sets. Keep adjacent frames from one recording together. Include different backgrounds and animation phases.
 
-Valmis: eraldi hindamiskomplektis ei pakuta ühtegi valet sihtmärki rünnakuks;
-vähemalt 95% teadaolevatest toetatud ekraanidest tuvastatakse õigesti.
-Tundmatu või ebaselge pilt annab peatuse, mitte oletuse.
-Väike pildikogum kinnitab vaid prototüübi sobivust, mitte üldist töökindlust.
+Completion requires zero incorrect attack proposals and at least 95% correct classification of known supported screens on the separate set. Unknown or ambiguous images pause the workflow. A small dataset establishes initial prototype suitability. Broader reliability needs more evaluation data.
 
-### C. Olekumasin ja simulatsioon
+### C. State machine and simulation
 
-Ehita salvestatud kaadriseeriatega taasesitus ja dry-run režiim, mis logib
-tegevuse ilma seadet puudutamata. Kontrolli stamina piire, puuduvat OCR tulemust,
-aegunud kaadrit, topeltkäsku, hüpikakent ja kadunud ühendust.
+Build replay from recorded frame sequences and a dry run that logs actions without touching the device. Cover stamina limits, missing OCR results, stale frames, duplicate commands, pop-ups and lost connections.
 
-Valmis: teadaolevad vigased olukorrad peatavad töö ning iga otsuse põhjus on logis.
+Completion requires known failure cases to stop the workflow, with every decision reason recorded.
 
-### D. Kontrollitud seadmekatse
+### D. Supervised device trial
 
-Kui konto peal katsetamise tingimused on lahendatud, alusta ühe sammuga korraga
-ja seejärel kuni kümne rünnaku pikkuse jälgitava sessiooniga.
-Mõõda tuvastusvigu, edukalt kinnitatud rünnakuid, otsustusaega ja staminakulu.
+Once account testing conditions are resolved, take one step at a time, followed by a supervised run of up to ten attacks. Measure detection errors, confirmed attacks, decision latency and stamina used.
 
-Valmis: igal rünnakul on nähtav kinnitus, ükski lubamatu ost ega tegevus ei käivitu
-ning katkestus peatab uute tegevuste saatmise. Stamina ostud võivad toimuda vaid
-ülaltoodud erandi piires; suurema hinna, tundmatu hinna ja korduva tehingu
-blokeerimist kontrollitakse eraldi. Kümme katset on esmane kontroll,
-mitte piisav alus järelevalveta töö usaldamiseks.
+Completion requires visible confirmation for each attack, zero disallowed purchases or actions, and interruption that stops further actions. Stamina purchases are limited to the exception above. Test higher prices, unknown prices and duplicate transactions separately. Ten attempts are an initial check. Unsupervised operation needs further validation.
 
-### E. Vajaduspõhine täiendamine
+### E. Targeted improvements
 
-Tõrkelogide põhjal otsusta, kas lisada parem OCR, objektituvastus või LLM.
-Võrdle täpsust, viivitust ja kulu sama eraldatud hindamiskomplekti peal.
-Uue mänguversiooni või ekraanipaigutuse korral korda asjakohaseid kontrolle.
+Use failure logs to decide whether better OCR, object detection or an LLM is needed. Compare accuracy, latency and cost on the same separate evaluation set. Repeat relevant checks after game version or layout changes.
 
-## 7. Töökindluse ja andmete põhimõtted
+## 7. Reliability and data rules
 
-- Vaikimisi dry-run; seadmega suhtleb korraga üks käivitaja.
-- Seadme ID on kohustuslik; mitme leitud emulaatori vahel ei valita juhuslikult.
-- Peatamisnupp või klahv ning käsitsi sekkumine peatavad järgmised tegevused.
-- Iga tegevuse eel kontrollitakse värsket kaadrit ja oodatud ekraani.
-- Geomeetria või suurenduse ootamatu muutus peatab töö.
-- Lubatud zombitasemed, meeskond, stamina reserv, sessiooni kestus ja rünnakute
-  ülempiir seadistatakse enne käivitust. Puuduv oluline seadistus peatab käivituse.
-- Stamina hind loetakse või kinnitatakse; teadmata hinna või OCR vea korral ei rünnata.
-- Ostud ja premium-valuuta kulutamine on lubatud ainult stamina erandi piires:
-  täpne hind 300 või 500 diamondi ning ainult 10- ja 50-stamina esemed ilma reservita.
-  Muid oste ja teisi esemeid ei kasutata. Praegune töölauaprototüüp ei saada veel
-  ka lubatud ostude või esemete kasutamise käske.
-- Võrgu- ja ootevigu käsitletakse piiratud korduskatsetega; lõputuid tsükleid ei ole.
-- Malli skoor ei ole tõenäosus; lävendid valitakse märgistatud piltide põhjal.
-- Salasõnu pole botile vaja. Võtmed hoitakse keskkonnamuutujates; neid ei logita.
-- Toorpildid ja logid jäävad lokaalseks, neil on mahupiir ja säilitustähtaeg.
-- Iga sessioon salvestab seadistuse ning tuvastusversiooni, et viga saaks korrata.
+- Default to a dry run. Use one runner per device.
+- Require an explicit device ID.
+- A stop button, stop key or manual intervention blocks further actions.
+- Check a fresh frame and expected screen before each action.
+- Pause if geometry or zoom changes unexpectedly.
+- Configure permitted zombie levels, squad, stamina reserve, session duration and attack cap before startup. Missing required settings stop startup.
+- Read or verify the stamina cost before attacking. An unknown price or failed OCR blocks the attack.
+- Limit premium currency to the stamina exception at exactly 300 or 500 diamonds. Use only 10- and 50-stamina items with no reserve. The desktop prototype at this stage sends no purchase or item commands.
+- Limit network and timeout retries.
+- Choose similarity thresholds from labeled images. Interpret scores as similarity, with no probability calibration.
+- The bot needs no passwords. Keep keys in environment variables and out of logs.
+- Keep raw screenshots and logs local with storage and retention limits.
+- Record session settings and detection version to support reproducing errors.
 
-## 8. Kavandatud failistruktuur
+## 8. Proposed file structure
 
     src/autozombie/
         device.py        # ADB adapter
-        perception.py    # Pildi analüüs ja OCR
-        state_machine.py # Lubatud üleminekud
-        policy.py        # Tegevuspiirangud
-        runner.py        # Käivitamine, katkestus ja kontroll
-        models.py        # Andmeskeemid
-    configs/             # Näidisseadistus
-    assets/templates/    # Kontrollitud pildimallid
-    tests/fixtures/      # Anonüümitud hindamisandmed
-    data/                # Lokaalsed pildid, versioonihaldusest väljas
-    runs/                # Lokaalsed logid, versioonihaldusest väljas
+        perception.py    # Image analysis and OCR
+        state_machine.py # Permitted transitions
+        policy.py        # Action constraints
+        runner.py        # Startup, interruption and verification
+        models.py        # Data schemas
+    configs/             # Example settings
+    assets/templates/    # Reviewed image templates
+    tests/fixtures/      # Anonymized evaluation data
+    data/                # Local images outside version control
+    runs/                # Local logs outside version control
 
-See on sihtarhitektuur. Esimeses prototüübis on olemas `device.py`,
-`perception.py`, `rally.py`, `rally_ui.py`, `stamina.py`, `workflow.py`, `workflow_ui.py`
-ja Tkinteri töölaud `app.py`. `workflow.py` tuvastab vaateid ning jälgib dry-run
-seansi üleminekuid; `assets/workflow/manifest.json` kirjeldab tuletatud väikseid malle.
-Puudutusi saatvat käivitajat ega numbrilugemist ei ole veel loodud.
+The first prototype included `device.py`, `perception.py`, `rally.py`, `rally_ui.py`, `stamina.py`, `workflow.py`, `workflow_ui.py` and the `app.py` Tkinter workbench. `workflow.py` recognized screens and tracked dry-run transitions. `assets/workflow/manifest.json` described derived crops. The tap runner and numeric recognition were still pending at that point.
 
-Lisatud on eraldi käsitsi juhitav BlueStacksi mängukaardi suum (`zoom.py`,
-`zoom_ui.py`). Kasutaja valitud siht on BlueStacks App Player 3. Suuminupud
-saadavad päris Ctrl + - / Ctrl + = klahvikäsu ainult kontrollitud HD-Player.exe
-aknasse, kui see saab fookuse. Rünnaku-, ostu- ja esemekasutuse töövoog jääb
-simulatsiooniks. Suumi järel eemaldatakse vana ekraanipilt ja lähtestatakse
-simulatsioon. Mitme skaala jaoks kohandatud zombituvastust veel ei ole.
+Manual BlueStacks zoom was added in `zoom.py` and `zoom_ui.py`. The selected target was BlueStacks App Player 3. The controls send Ctrl + - or Ctrl + = only to a verified, focused HD-Player.exe window. Attack, purchase and item use stayed in simulation. Zoom clears the old screenshot and resets the simulation. Zombie templates still needed support for multiple scales.
 
-Kaardijahi esmane klikkideta töövoog on olemas: kaart → sihtmärgi info →
-meeskonna/stamina kontrolli kavandamine → marsi või tagasipöördumise jälgimine.
-Saatmise luba jääb alati keelatuks. Meeskonnaikoonid eristavad olemasolevates
-märgistatud näidetes vaba, ründavat ja tagasipöörduvat olekut; see ei asenda
-uutel piltidel tehtavat sõltumatut hindamist.
+The first read-only hunt workflow progressed from map to target details, proposed squad and stamina checks, then monitored a march or return. The simulator never approved dispatch. Squad state icons separated idle, attacking and returning in labeled examples. New images still needed independent evaluation.
 
-BlueStacksi ADB lubab ainult ekraanipilti; `shell input` vastab „error: closed“ ja
-aknasõnumitega saadetud klõpse mäng ei võta. Puudutused vajavad päris hiireklõpsu
-(kursor liigub hetkeks BlueStacksi aknasse).
+In the first BlueStacks setup, ADB could capture screenshots but `shell input` returned “error: closed”. The game ignored clicks sent as Windows messages. Input used a real mouse click that briefly moved the cursor to the BlueStacks window.
 
-Kasutaja reeglid 13.11.2026:
-- Rally’ga liitub ainult baasis olev meeskond või meeskond, mille marss rally juurde on ≤ 10 s
-  (`configs/rally.json`). Kontroll on `autozombie/rally_join.py` moodulis: loeb rally nimekirja
-  (Zombie Boss, vaba koht, Refresh), meeskondade oleku ja valiku ning marsi aja numbrid.
-  Tundmatu number, olek või valik tähendab „ära liitu“. Numbrimallid on olemas 0, 1, 2, 3, 6, 7, 8
-  jaoks; ≤ 10 s otsus vajab ainult 0 ja 1. Golden Zombie rally kaardi mall puudub (pilte pole).
-- Kaardijahi siht: kõik 4 meeskonda ründavad. Järgmisena saadetakse meeskond, kes just lõpetas
-  või on lõpetamisele kõige lähemal; tagasiteel olev meeskond saadetakse otse uuele zombile.
-- Kasutaja hilisema soovi järgi lisati seadistatav muutuv tegevustempo ja puhkepausid
-  (`configs/pacing.json`, `autozombie/pacing.py`). See asendab varasema juhuslike
-  viivituste välistamise. Muutuv tempo ei tõenda inimese mängimist.
-  Vaikimisi: reaktsiooni lisaviivitus 0–3 s, tsükli lisaviivitus 0,12–0,32 s,
-  kliki allhoidmine 0,06–0,12 s ning 5–15 s paus iga 3600–5400 s järel
-  (tavaliselt 1–2 lühikest pausi 2–3 tunni jooksul). Sessiooni ülempiir on 180 minutit;
-  vaikimisi kestus ja tegevuste arvupiirid jäävad samaks.
-  Pikk paus toimub töötsüklite vahel; reaktsiooniviivitus enne uue pildi lugemist.
-  Sessiooni ajapiir ja allhoitud kasutajasisendi kontroll kehtivad ka pauside ajal.
-  Kaardiotsingu algsuund ja pöördesuund valitakse juhuslikult; otsing püsib
-  piiratud spiraalil ja ühe otsingu ruudustikukohti ei korrata. Lülitid ning
-  0–12 nihutuse ülempiir asuvad `configs/hunt.json` failis. Iga suunaplaan logitakse.
+### User rules recorded November 13, 2026
 
-Esimene juhitud katse 13.11.2026: 3 Golden Zombie rünnakut ja 1 Zombie Bossi rally’ga liitumine,
-kõik kinnitatud ekraanil. Täiendavad leiud:
-- Ctrl + hiirerull suumib kaarti; rull ilma Ctrl-ita nihutab kaarti.
-- Golden Zombie otsingut mängus pole; väljasuumitud kaardil on see oranžikaskollane okastega kolju.
-  Kuju + värvi kontroll leidis kõik kontrollpildi kuldsed koljud, valepositiivideta.
-- Mallidel on viga: „March Queues“ pealkiri tähendas mallidele marssi ka 0/4 korral.
-- Rally nimekiri ei uuene ise; uue rally korral ilmub nupp Refresh.
-- Ekraanimudel: täiesti uues läbimängus 48/50; vead ainult tundmatutel vaadetel (menüüd).
+- A squad may join a rally if it is at base or its march takes at most 10 seconds (`configs/rally.json`). `autozombie/rally_join.py` reads the rally list (Zombie Boss, open slot and Refresh), selected squad, statuses and march digits. Unknown readings block joins. Templates then covered 0, 1, 2, 3, 6, 7 and 8. The threshold decision at ten seconds only required 0 and 1. There were no images for a Golden Zombie rally card template.
+- The hunt goal was to use all four squads. Dispatch the squad that just finished or was closest to finishing. A returning squad goes directly to a new zombie.
+- The user later asked for configurable pacing and breaks in `configs/pacing.json` and `autozombie/pacing.py`. This changed the earlier decision about randomized delays. Variable pacing alone provides no evidence of human play. At that stage defaults were a 0–3 second reaction delay, 0.12–0.32 second cycle delay, 0.06–0.12 second click hold and a 5–15 second break every 3,600–5,400 seconds. Typical sessions of two to three hours had one or two short breaks. The maximum was then 180 minutes. The default duration and action limits were retained. Long breaks occurred between cycles. Reaction delays came before a fresh frame. Time limits and held-input checks applied during pauses. Search start and turn directions were randomized, with a bounded spiral and no repeated grid cells in one search. The search toggles and 0–12 movement cap were in `configs/hunt.json`. Each direction plan was logged.
 
-Kasutaja mängu jälgimine 13.11.2026 (5 min, `data/observe/20261113T173756/`): marsid 3–37 s,
-peaaegu alati tagasitulev meeskond, ründab tapetu kõrval sisse suumitud kaardil; stamina lisas
-Claim 75 + 10 stamina esemetega (10 × 12), diamondidega ei ostnud. Kasutaja kinnitas: stamina lisamine
-tasuta/esemetega on agendil lubatud; jahis kasutatakse kõiki 4 meeskonda.
+### First supervised trial on November 13, 2026
 
-## 9. Järgmine konkreetne samm
+Three Golden Zombie attacks and one Zombie Boss rally join were confirmed on screen.
 
-Tuvasta kasutatav emulaator ja kogu ühe käsitsi Golden Zombie rünnaku ekraanivoog.
-Seejärel ehita esimene salvestatud pilti analüüsiv prototüüp, mis näitab tuvastatud
-sihtmärki ja põhjendab, kas seda tohiks seadistatud piirides rünnata.
+- Ctrl + mouse wheel zoomed the map. The wheel alone panned the map.
+- The game had no Golden Zombie search. On the overview map, Golden Zombies appeared as orange-yellow spiked skulls. Shape and color checks found every golden skull in the verification image with zero false positives.
+- The **March Queues** title caused the templates to detect a march even at 0/4.
+- The rally list required Refresh when a new rally appeared.
+- The screen model scored 48/50 on a new playthrough. The only errors were unknown menu screens.
 
-## Tehnilised allikad
+In a five-minute recording on November 13, 2026 (`data/observe/20261113T173756/`), marches took 3–37 seconds. The user usually chose a returning squad and attacked near the defeated zombie on the zoomed-in map. Stamina came from a free Claim of 75 and twelve 10-stamina items. The user approved free and item refills for the agent and confirmed use of all four squads.
 
-- ADB ametlik dokumentatsioon: https://developer.android.com/tools/adb
-- OpenCV mallivõrdluse dokumentatsioon: https://docs.opencv.org/4.x/d4/dc6/tutorial_py_template_matching.html
+## 9. Next step in the initial plan
 
-ADB dokumentatsioon kinnitab seadmega suhtlemise ja ekraanipiltide võimalust.
-OpenCV dokumentatsioon kirjeldab mallivõrdluse meetodit. Selle plaani arhitektuur,
-etapid ja vastuvõtukriteeriumid on projektipõhised soovitused.
+Identify the emulator and capture the screen sequence of a manual Golden Zombie attack. Build a prototype that analyzes a saved image, marks the target and explains whether the configured rules would allow an attack.
+
+## Technical references
+
+ADB documentation covers device communication and screenshot capture. [Android Debug Bridge](https://developer.android.com/tools/adb)
+
+OpenCV documents the template matching technique. The architecture, milestones and acceptance criteria in this plan are project-specific. [OpenCV template matching](https://docs.opencv.org/4.x/d4/dc6/tutorial_py_template_matching.html)

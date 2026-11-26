@@ -48,7 +48,7 @@ def find_adb() -> str:
 class Adb:
     def __init__(self, executable: str):
         if not executable or not Path(executable).is_file():
-            raise DeviceError("Vali olemasolev HD-Adb.exe või adb.exe fail.")
+            raise DeviceError("Select an existing HD-Adb.exe or adb.exe file.")
         self.executable = executable
 
     def _run(self, *args: str, check_stderr: bool = False, timeout: float = ADB_TIMEOUT) -> bytes:
@@ -58,13 +58,13 @@ class Adb:
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         except subprocess.TimeoutExpired as exc:
-            raise TransientDeviceError(f"ADB ei vastanud {timeout:g} sekundi jooksul. Kontrolli BlueStacksi.") from exc
+            raise TransientDeviceError(f"ADB did not respond within {timeout:g} seconds. Check BlueStacks.") from exc
         except OSError as exc:
-            raise DeviceError(f"ADB käivitamine ebaõnnestus: {exc}") from exc
+            raise DeviceError(f"Could not start ADB: {exc}") from exc
         if result.returncode or (check_stderr and result.stderr.strip()):
             message = (result.stderr or result.stdout).decode("utf-8", errors="replace").strip()
             error = TransientDeviceError if TRANSIENT_TRANSPORT.search(message) else DeviceError
-            raise error(message or "ADB käsk ebaõnnestus.")
+            raise error(message or "The ADB command failed.")
         return result.stdout
 
     def devices(self, *, timeout: float = ADB_TIMEOUT) -> list[Device]:
@@ -84,46 +84,46 @@ class Adb:
 
     def shell(self, serial: str, *args: str, check_stderr: bool = False, timeout: float = ADB_TIMEOUT) -> str:
         if not serial or serial.startswith("-"):
-            raise DeviceError("Vali konkreetne seadme ID.")
+            raise DeviceError("Select a specific device ID.")
         return self._run("-s", serial, "shell", *args, check_stderr=check_stderr, timeout=timeout).decode("utf-8", errors="replace")
 
     def verify_device(self, serial: str, *, timeout: float = ADB_TIMEOUT):
         if not serial or serial.startswith("-"):
-            raise DeviceError("Vali konkreetne seadme ID.")
+            raise DeviceError("Select a specific device ID.")
         matches = [d for d in self.devices(timeout=timeout) if d.serial == serial]
         if len(matches) > 1:
-            raise DeviceError("Valitud ADB seadme ID ei ole üheselt tuvastatav.")
+            raise DeviceError("The selected ADB device ID is ambiguous.")
         if matches and matches[0].state == "unauthorized":
-            raise DeviceError("Valitud seade ei andnud ADB-le luba.")
+            raise DeviceError("The selected device did not authorize ADB.")
         if not matches or matches[0].state != "device":
-            raise TransientDeviceError("Valitud seade ei ole ühendatud või pole ADB kasutamiseks valmis.")
+            raise TransientDeviceError("The selected device is disconnected or not ready for ADB.")
 
     def screenshot(self, serial: str) -> Image.Image:
         self.verify_device(serial)
         content = self._run("-s", serial, "exec-out", "screencap", "-p")
         if not content.startswith(b"\x89PNG\r\n\x1a\n"):
-            raise DeviceError("ADB ei tagastanud korrektset PNG ekraanipilti.")
+            raise DeviceError("ADB did not return a valid PNG screenshot.")
         try:
             with Image.open(BytesIO(content)) as screenshot:
                 screenshot.load()
                 return screenshot.convert("RGB")
         except (OSError, ValueError) as exc:
-            raise DeviceError("Ekraanipilti ei õnnestunud lugeda.") from exc
+            raise DeviceError("Could not read the screenshot.") from exc
 
     def screenshot_raw(self, serial: str, *, timeout: float = ADB_TIMEOUT) -> Image.Image:
         """Faster capture (no PNG encoding, no device listing) for an already verified device."""
         if not serial or serial.startswith("-"):
-            raise DeviceError("Vali konkreetne seadme ID.")
+            raise DeviceError("Select a specific device ID.")
         content = self._run("-s", serial, "exec-out", "screencap", timeout=timeout)
         if len(content) < 16:
-            raise TransientDeviceError("ADB ei tagastanud ekraanipilti.")
+            raise TransientDeviceError("ADB did not return a screenshot.")
         width = int.from_bytes(content[0:4], "little")
         height = int.from_bytes(content[4:8], "little")
         pixel_format = int.from_bytes(content[8:12], "little")
         size = width * height * 4
         if pixel_format != 1 or not 0 < width <= 4096 or not 0 < height <= 4096:
-            raise DeviceError("Tundmatu toore ekraanipildi vorming.")
+            raise DeviceError("Unknown raw screenshot format.")
         for header in (16, 12):
             if len(content) == header + size:
                 return Image.frombuffer("RGBA", (width, height), content[header:], "raw", "RGBA", 0, 1).convert("RGB")
-        raise TransientDeviceError("Toore ekraanipildi suurus ei klapi.")
+        raise TransientDeviceError("The raw screenshot size does not match its header.")

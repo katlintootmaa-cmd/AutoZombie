@@ -73,11 +73,11 @@ class RallyRunner:
         if minutes is None:
             minutes = 120 if rallies else 30
         if rallies and not 120 <= minutes <= 360:
-            raise ValueError("Rally sessiooni kestus peab olema 120–360 minutit.")
+            raise ValueError("Rally sessions must last 120–360 minutes.")
         if not rallies and not 0 < minutes <= 360:
-            raise ValueError("Sessiooni kestus peab olema üle 0 ja kuni 360 minutit.")
+            raise ValueError("Session length must be greater than zero and at most 360 minutes.")
         if max_joins is not None and (type(max_joins) is not int or max_joins <= 0):
-            raise ValueError("Liitumiste piir peab olema positiivne täisarv või None (piiramatu).")
+            raise ValueError("The rally join limit must be a positive integer or None (unlimited).")
         self.config = load_config()
         rhythm = PacingConfig.load(pacing_config or ROOT / "configs/pacing.json")
         self.deadline = time.time() + minutes * 60
@@ -107,7 +107,7 @@ class RallyRunner:
         return self.max_joins is None or self.joins < self.max_joins
 
     def describe_join_limit(self) -> str:
-        return "liitumiste arvupiir puudub" if self.max_joins is None else f"kuni {self.max_joins} liitumist"
+        return "no rally join limit" if self.max_joins is None else f"up to {self.max_joins} rally joins"
 
     # ------------------------------------------------------------ helpers
     def shot(self, tag: str = "", keep: bool = False) -> Image.Image:
@@ -130,13 +130,13 @@ class RallyRunner:
     def _check_capture_geometry(image: Image.Image):
         if image.size != GAME_SIZE:
             width, height = image.size
-            raise TransientDeviceError(f"ADB mängupilt peab olema 720 × 1280. Saadi {width} × {height}.")
+            raise TransientDeviceError(f"ADB screenshots must be 720 × 1280. Received {width} × {height}.")
 
     def _remaining_capture_time(self, attempt_deadline: float) -> float:
         self.pacing.before_observation()
         remaining = min(self.deadline - time.time(), attempt_deadline - time.monotonic())
         if remaining <= 0:
-            raise TransientDeviceError("ADB taastamiskatse aeg lõppes.")
+            raise TransientDeviceError("ADB recovery timed out.")
         return remaining
 
     def _recover_capture(self, error: TransientDeviceError) -> Image.Image:
@@ -165,7 +165,7 @@ class RallyRunner:
                 continue
             self.log("adb_capture_recovered", attempts=attempt)
             return image
-        raise DeviceError(f"ADB ekraanipildi taastamine ebaõnnestus ({len(CAPTURE_RETRY_DELAYS)} katset). {error}") from error
+        raise DeviceError(f"ADB screenshot capture failed after {len(CAPTURE_RETRY_DELAYS)} recovery attempts. {error}") from error
 
     def wait_for(self, predicate, timeout: float):
         end = time.time() + timeout
@@ -202,7 +202,7 @@ class RallyRunner:
         self.game.click(*point)
         self.helps += 1
         self.next_help = time.time() + 1.0   # 1 s avoids double-pressing the same button
-        self.log("helped", reason=f"Abi saadetud liitlastele ({self.helps}).")
+        self.log("helped", reason=f"Alliance help sent ({self.helps}).")
         return True
 
     # ------------------------------------------------------------ one join attempt
@@ -237,7 +237,7 @@ class RallyRunner:
         self.last_rally_slot = None
         image, rally_list = self.wait_for(lambda im: (r := read_rally_list(im)).is_rally_screen and r, 2.0)
         if not rally_list:
-            self.log("skip", reason="Rally nimekiri ei avanenud.")
+            self.log("skip", reason="The rally list did not open.")
             self.shot("no_list", keep=True)
             return False
         if rally_list.refresh:
@@ -248,12 +248,12 @@ class RallyRunner:
                 return False
         card = self.find_joinable_rally(rally_list)
         if card is None:
-            self.log("skip", reason="Sobivat vaba kohaga rally't pole.")
+            self.log("skip", reason="No eligible rally has a free slot.")
             return False
         self.game.click(*card.free_slot)
         image, opened = self.wait_for(dispatch_open, 2.5)
         if not opened:
-            self.log("skip", reason="Meeskonna valik ei avanenud (koht võis täituda).")
+            self.log("skip", reason="Squad selection did not open. The slot may have filled.")
             self.shot("no_dispatch", keep=True)
             return False
         for attempt in range(2):  # at most one squad switch
@@ -272,18 +272,18 @@ class RallyRunner:
                 after, closed = self.wait_for(lambda im: not dispatch_open(im), 2.0)
                 after.save(self.log_dir / f"{self.step:04d}_after_march.png")
                 if not closed:
-                    self.log("march_not_confirmed", reason="Meeskonna valik on endiselt avatud – katkestan.")
+                    self.log("march_not_confirmed", reason="Squad selection is still open. Canceling the attempt.")
                     return False
                 self.joins += 1
                 count = str(self.joins) if self.max_joins is None else f"{self.joins}/{self.max_joins}"
-                self.log("joined", reason=f"Liitumine saadetud ({count}).", boss=card.boss)
+                self.log("joined", reason=f"Rally join command sent ({count}).", boss=card.boss)
                 return True
             break
         image.save(self.log_dir / f"{self.step:04d}_not_joined.png")
         return False
 
     def run(self):
-        self.log("start", reason=f"{self.describe_join_limit().capitalize()}; reegel: baasis või ≤ "
+        self.log("start", reason=f"{self.describe_join_limit().capitalize()}. Eligible squads must be at base or have a march time of at most "
                  f"{self.config['join_only_squads_at_base_or_max_march_seconds']} s.")
         try:
             while time.time() < self.deadline and self.can_join():
@@ -301,10 +301,10 @@ class RallyRunner:
                 joined = self.try_join()
                 self.cooldown_until = time.time() + (1.5 if joined else 4.0)
                 self.back_to_map()
-            self.log("stop", reason=f"Sessiooni piir täis: {self.joins} liitumist, {self.helps} abivajutust.")
+            self.log("stop", reason=f"Session limit reached with {self.joins} rally joins and {self.helps} alliance help presses.")
         except (UserInterrupt, PacingInterrupted, PacingDeadline, ZoomError) as exc:
             self.log("stop", reason=str(exc))
         except DeviceError as exc:
-            self.log("stop", reason=f"ADB viga: {exc}")
+            self.log("stop", reason=f"ADB error: {exc}")
         except KeyboardInterrupt:
-            self.log("stop", reason="Sessioon peatatud klahvidega Ctrl+C.")
+            self.log("stop", reason="Session stopped with Ctrl+C.")

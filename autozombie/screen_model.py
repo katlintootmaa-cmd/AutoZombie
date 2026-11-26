@@ -88,11 +88,11 @@ class ScreenModel:
                 or len(set(self.labels)) != len(self.labels)
                 or set(self.example_labels) != set(range(len(self.labels)))
                 or not 0 < max_distance <= 1 or not 0 <= min_margin <= 2):
-            raise ValueError("Vigane ekraanivaadete mudel.")
+            raise ValueError("Invalid screen model.")
 
     def predict(self, image: Image.Image) -> ScreenPrediction:
         if image.size != (720, 1280):
-            return ScreenPrediction("unknown", "unknown", None, None, True, "Mudel toetab praegu 720 × 1280 pilti.")
+            return ScreenPrediction("unknown", "unknown", None, None, True, "The model currently supports 720 × 1280 screenshots.")
         vector = features(image)
         scores = ((vector - self.mean) / self.scale) @ self.weights + self.priors
         ranking = np.argsort(scores)
@@ -103,9 +103,9 @@ class ScreenModel:
         distance = float(distances.min())
         if distance > self.max_distance or margin < self.min_margin:
             return ScreenPrediction("unknown", label, distance, margin, True,
-                                    "Pilt on õppenäidetest liiga erinev või klasside vahe liiga väike.")
+                                    "The image differs too much from the training examples or the class scores are too close.")
         return ScreenPrediction(label, label, distance, margin, False,
-                                "Õpitud ekraanivaate hinnang; see ei kinnita rünnaku või ostu eeltingimusi.")
+                                "The model predicts a screen type. Attack and purchase requirements still need verification.")
 
     def save(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -119,7 +119,7 @@ class ScreenModel:
     def load(cls, path: Path):
         with np.load(path, allow_pickle=False) as data:
             if int(data["version"]) != 1 or int(data["feature_version"]) != FEATURE_VERSION:
-                raise ValueError("Tundmatu ekraanimudeli või tunnuste versioon.")
+                raise ValueError("Unknown screen model or feature version.")
             return cls(data["weights"], data["mean"], data["scale"], data["priors"], data["labels"],
                        data["examples"], data["example_labels"], float(data["max_distance"]), float(data["min_margin"]))
 
@@ -127,28 +127,28 @@ class ScreenModel:
 def read_examples(root: Path, manifest: Path):
     metadata = json.loads(manifest.read_text(encoding="utf-8"))
     if metadata.get("schema_version") != 1:
-        raise ValueError("Tundmatu õppemärgendite versioon.")
+        raise ValueError("Unknown training label version.")
     rows = metadata["rows"]
     groups, hashes, examples = {}, set(), []
     for row in rows:
         if row["label"] not in CLASSES or row["split"] not in {"train", "eval"}:
-            raise ValueError("Tundmatu õppeklass või jaotus.")
+            raise ValueError("Unknown training class or dataset split.")
         if groups.setdefault(row["group"], row["split"]) != row["split"]:
-            raise ValueError("Sama läbimäng ei tohi olla korraga õppe- ja hindamisandmetes.")
+            raise ValueError("Each playthrough must belong to either training or evaluation.")
         path = (root / row["file"]).resolve()
         if not path.is_relative_to((root / "data").resolve()):
-            raise ValueError("Õppepilt peab jääma projekti data kausta.")
+            raise ValueError("The training image must be in the project's data directory.")
         with Image.open(path) as image:
             image = image.convert("RGB")
             checksum = digest(image)
             if image.size != (720, 1280) or checksum != row["sha256"]:
-                raise ValueError("Õppepildi sisu või suurus on pärast märgistamist muutunud.")
+                raise ValueError("The training image's contents or size changed after labeling.")
             if checksum in hashes:
-                raise ValueError("Õppe- ja hindamiskogum ei tohi sisaldada identseid pilte.")
+                raise ValueError("Training and evaluation datasets must use different images.")
             hashes.add(checksum)
             examples.append(features(image))
     if not rows:
-        raise ValueError("Märgistatud õppepilte ei leitud.")
+        raise ValueError("No labeled training images found.")
     return rows, np.asarray(examples, dtype=np.float32)
 
 
@@ -160,10 +160,10 @@ def train_screen_model(root: Path, manifest: Path | None = None, output: Path | 
     training = np.asarray([row["split"] == "train" for row in rows])
     evaluation = ~training
     if int(training.sum()) < 2 or not evaluation.any():
-        raise ValueError("Vaja on õppepilte ja eraldi hindamisläbimängu.")
+        raise ValueError("Provide training images and a separate evaluation playthrough.")
     labels = sorted({row["label"] for row in rows if row["split"] == "train"})
     if len(labels) < 2:
-        raise ValueError("Õpetamiseks on vaja vähemalt kahte ekraaniklassi.")
+        raise ValueError("Training requires at least two screen classes.")
     x = all_vectors[training]
     indices = np.asarray([labels.index(row["label"]) for row in rows if row["split"] == "train"], dtype=np.int32)
     mean = x.mean(axis=0)

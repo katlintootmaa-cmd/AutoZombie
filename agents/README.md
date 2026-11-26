@@ -1,17 +1,16 @@
-# AutoZombie Claude Code'i agendid
+# AutoZombie Claude Code agents
 
-Selles kaustas on projekti agentide varukoopiad.
-Claude Code loeb agente kaustast `.claude\agents\`.
+This directory contains backup copies of the project agents. Claude Code loads its active agents from `.claude\agents\`.
 
-Kui muudad agenti siin, kopeeri see kasutusse:
+After editing a backup, copy it into the active directory.
 
 ```powershell
 Copy-Item .\agents\zombie-*.md .\.claude\agents\ -Force
 ```
 
-| Agent | Roll |
+| Agent | Role |
 | --- | --- |
-| `zombie-arhitekt` | Plaanib muudatused, ei muuda faile |
-| `zombie-arendaja` | Kirjutab koodi, testid enne |
-| `zombie-testija` | Kirjutab ja käivitab unittest-teste |
-| `zombie-ulevaataja` | Vaatab muudatused üle, ei muuda faile |
+| `zombie-architect` | Plans changes without editing files |
+| `zombie-developer` | Implements changes with tests first |
+| `zombie-tester` | Writes and runs unittest tests |
+| `zombie-reviewer` | Reviews changes without editing files |

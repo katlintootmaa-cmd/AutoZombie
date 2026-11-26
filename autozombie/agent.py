@@ -61,11 +61,11 @@ class Agent(RallyRunner):
                  max_attacks: int | None = None, log_dir: Path | None = None, max_refills: int | None = 5,
                  pacing_config: Path | None = None, *, background: bool = False):
         if mode not in MODES:
-            raise ValueError(f"Režiim peab olema üks järgmistest: {', '.join(MODES)}.")
+            raise ValueError(f"Mode must be one of: {', '.join(MODES)}.")
         if max_refills is not None and (type(max_refills) is not int or max_refills < 0):
-            raise ValueError("Stamina lisamiste piir peab olema mittenegatiivne täisarv või None.")
+            raise ValueError("The stamina refill limit must be a nonnegative integer or None.")
         if max_attacks is not None and (type(max_attacks) is not int or not 0 <= max_attacks <= 100):
-            raise ValueError("Rünnakute piir peab olema 0–100 või None (piiramatu).")
+            raise ValueError("The attack limit must be 0–100 or None (unlimited).")
         self.rallies = mode in ("rallies", "both")
         super().__init__(serial, minutes, max_joins, log_dir, pacing_config=pacing_config,
                          background=background, rallies=self.rallies)
@@ -108,8 +108,8 @@ class Agent(RallyRunner):
                 time.sleep(0.8)
                 check = self._capture_frame()
             check.save(self.log_dir / f"{self.step:04d}_after_teleport_cancel.png")
-            raise SafetyStop("Baasi teleportimise vaade avanes – tühistasin selle ja peatan agendi."
-                             + ("" if not vision.teleport_mode(check) else " TÜHISTAMINE EI ÕNNESTUNUD – kontrolli mängu!"))
+            raise SafetyStop("The base teleport screen opened. The agent canceled it and is stopping."
+                             + ("" if not vision.teleport_mode(check) else " Cancellation failed. Check the game!"))
         if self.hunt_metrics is not None and self.hunt_metrics.watching and vision is not None:
             self.hunt_metrics.observe_returning(vision.returning_squads(image), observed_at=observed_at)
         return image
@@ -187,7 +187,7 @@ class Agent(RallyRunner):
             old = self.search_direction
             self.search_direction = next_direction(old)
             self.log("hunt_turn", previous=old, direction=self.search_direction,
-                     reason="Vaade on kontrollitud. Otsin siinsamas teises suunas.")
+                     reason="This map view has been checked. Searching nearby in another direction.")
         direction = self.search_direction
         plan = make_directional_plan(self.hunt_config, direction=direction)
         if plan.steps:
@@ -215,7 +215,7 @@ class Agent(RallyRunner):
             self.return_home = False
             self.search_direction = None
             self.log("hunt_follow_returning", slot=slot,
-                     reason=f"Meeskond {slot} tuleb tagasi – otsin tema lähedalt uue Golden Zombie.")
+                     reason=f"Squad {slot} is returning. Looking for a new Golden Zombie nearby.")
             local = self.settle(2.0)
             if not self.on_return_map(local, slot):
                 self.next_hunt = time.time() + 0.15
@@ -255,9 +255,9 @@ class Agent(RallyRunner):
         old = self.search_direction
         self.search_direction = next_direction(old)
         self.log("hunt_home", direction=self.search_direction, previous=old,
-                 reason=("Zombi oli liiga kaugel – tagasi baasi juurde, otsin teises suunas."
+                 reason=("The zombie was too far away. Returning to base and searching in another direction."
                          if point is not None else
-                         "Zombi oli liiga kaugel; baas on juba ekraanil – otsin teises suunas."))
+                         "The zombie was too far away. The base is already on screen. Searching in another direction."))
 
     def zoom_to_map(self):
         """User-approved zoom: from the overview map, zoom in one notch at a time
@@ -266,9 +266,9 @@ class Agent(RallyRunner):
             self.game.zoom(1)
             image = self.settle(1.0)
             if not self.vision.is_overview(image):
-                self.log("zoom_in", reason=f"Üldkaardilt suumiti tavakaardile ({notch} sammu).")
+                self.log("zoom_in", reason=f"Switched from the overview map to the world map after {notch} zoom steps.")
                 return
-        raise SafetyStop(f"Üldkaart jäi alles ka pärast {ZOOM_IN_MAX_NOTCHES} sisse-suumimist – ava tavakaart käsitsi.")
+        raise SafetyStop(f"The overview map is still visible after {ZOOM_IN_MAX_NOTCHES} zoom steps. Open the world map manually.")
 
     def pan(self, dx: int, dy: int, *, scale: float = 1.0):
         """Move the view by one search step (finger moves opposite to the view)."""
@@ -283,7 +283,7 @@ class Agent(RallyRunner):
         if self.vision.chooser_open(image):
             row = self.vision.chooser_zombie_point(image)
             if row is None:
-                self.log("hunt_skip_target", reason="Valikus pole \"Lv.10 Invading Zombies\" rida – sulgen.")
+                self.log("hunt_skip_target", reason="The chooser has no “Lv.10 Invading Zombies” row. Closing it.")
                 self.close_popup(image)
                 return image, None
             self.game.click(*row)
@@ -322,7 +322,7 @@ class Agent(RallyRunner):
             if self.hunt_diagnostics is not None:
                 self.hunt_diagnostics.record(reason, evidence, evidence_point, frame=self.step,
                                              stage="verification", nearby_candidates=len(nearby))
-            self.log("hunt_skip_target", reason="Sihtmärk on hõivatud või värske pildiga kinnitamata – ei ründa.",
+            self.log("hunt_skip_target", reason="Skipping the target because it is occupied or could not be confirmed in a fresh screenshot.",
                      skip_reason=reason)
             return False
         # Opening an information window is not an attack. Keep this observation
@@ -371,7 +371,7 @@ class Agent(RallyRunner):
             else:
                 self.record_pending_skip("target_panel_unconfirmed", stage="target_panel")
                 if self.vision.target_open(image):
-                    self.log("hunt_skip_target", reason="Invading Zombies pole Lv.10 (Golden Zombie) – otsin teise.")
+                    self.log("hunt_skip_target", reason="The Invading Zombies target is not Lv.10 (Golden Zombie). Looking for another target.")
                 if self.vision.tile_menu_open(image) or self.popup_open(image):
                     self.close_popup(image)
                 self.pending_target_frame = None
@@ -395,7 +395,7 @@ class Agent(RallyRunner):
             opened = True
         if not opened:
             self.record_pending_skip("dispatch_unconfirmed", stage="dispatch")
-            self.log("hunt_skip", reason="Meeskonna valik ei avanenud (tõenäoliselt kõik meeskonnad väljas).")
+            self.log("hunt_skip", reason="Squad selection did not open. All squads may be out.")
             self.close_popup(image)
             self.pending_target_frame = None
             self.next_hunt = time.time() + 0.5
@@ -421,7 +421,7 @@ class Agent(RallyRunner):
                 if not self.vision.easy_win(image):
                     self.record_pending_skip("easy_win_unconfirmed", stage="dispatch", slot=squad["slot"])
                     image.save(self.log_dir / f"{self.step:04d}_not_easy.png")
-                    self.log("hunt_skip", reason="Meeskonna aknas pole \"Easy Win\" – see pole tavaline Golden Zombie, ei rünna.")
+                    self.log("hunt_skip", reason="The squad window did not show “Easy Win”. Skipping this target.")
                     self.close_popup(image)
                     self.pending_target_frame = None
                     return False
@@ -437,9 +437,9 @@ class Agent(RallyRunner):
                     priority = self.priority_squads()
                     hold_camera = len(priority) == PRIORITY_SQUAD_COUNT and not priority.isdisjoint(self.pending_returns)
                     self.return_home |= too_far and preferred_slot is None and not hold_camera
-                    display_clock = f"{clock[:2]}:{clock[2:4]}:{clock[4:]}" if clock else "loetamatu"
-                    self.log("hunt_skip", reason=f"Marss {display_clock} on üle "
-                             f"{nearby_limit} s või loetamatu – kontrollin sama vaate järgmisi sihtmärke.")
+                    display_clock = f"{clock[:2]}:{clock[2:4]}:{clock[4:]}" if clock else "unreadable"
+                    self.log("hunt_skip", reason=f"March time {display_clock} exceeds "
+                             f"{nearby_limit} s or could not be read. Checking other targets in this view.")
                     self.close_popup(image)
                     self.pending_target_frame = None
                     return False
@@ -476,7 +476,7 @@ class Agent(RallyRunner):
                     if self.hunt_diagnostics is not None:
                         self.hunt_diagnostics.record("march_unconfirmed", *pending, frame=self.step,
                                                      stage="dispatch", slot=slot)
-                    self.log("hunt_skip", reason="Sama meeskonna uut väljuvat marssi ei õnnestunud kinnitada.",
+                    self.log("hunt_skip", reason="Could not confirm a new outgoing march for the same squad.",
                              slot=slot, march_attempts=self.march_attempts)
                     self.close_popup(after)
                     self.next_hunt = time.time() + 0.5
@@ -492,13 +492,13 @@ class Agent(RallyRunner):
                 travel = sum(int(digit or "9") * unit for digit, unit in zip(digits, (36000, 3600, 600, 60, 10, 1)))
                 self.pending_returns[slot] = sent_at + 2 * min(travel, nearby_limit) + RETURN_GRACE_SECONDS
                 self.chain = True
-                self.log("attacked", reason=f"Golden Zombie rünnak meeskonnaga {slot} ({squad['state']}).",
+                self.log("attacked", reason=f"Golden Zombie attack with squad {slot} ({squad['state']}).",
                          slot=slot, confirmed_attacks=self.attacks, march_attempts=self.march_attempts)
                 self.next_hunt = time.time() + 0.15
                 return True
             break
         self.record_pending_skip("eligible_squad_unconfirmed", stage="dispatch", slot=preferred_slot)
-        self.log("hunt_wait", reason="Vaba ega tagasitulevat meeskonda pole – ootan.")
+        self.log("hunt_wait", reason="Waiting for an idle or returning squad.")
         self.close_popup(self.shot())
         self.pending_target_frame = None
         self.next_hunt = time.time() + 0.5
@@ -513,20 +513,20 @@ class Agent(RallyRunner):
     def refill_stamina(self, image: Image.Image) -> Image.Image | None:
         """One allowed refill (free claim or a 10/50 item), verified, then back to the dispatch popup."""
         if not self.can_refill():
-            self.stop_hunting(image, f"Stamina lisamise piir ({self.max_refills}) täis – jaht peatatud.")
+            self.stop_hunting(image, f"Stamina refill limit reached ({self.max_refills}). Hunt stopped.")
             return None
         point = self.vision.get_stamina_point(image)
         if point is not None:
             self.game.click(*point)
         image, opened = self.wait_for(self.vision.stamina_window_open, 2.5)
         if not opened:
-            self.stop_hunting(image, "Stamina akent ei tuvastatud – oste ei tehta, jaht peatatud.")
+            self.stop_hunting(image, "Could not identify the stamina window. Hunt stopped without making a purchase.")
             return None
         image, choice = self.wait_for(self.vision.stamina_action, 1.5)   # toasts can cover a row briefly
         if choice is None:
             image.save(self.log_dir / f"{self.step:04d}_no_refill.png")
             self.game.click(*STAMINA_WINDOW_CLOSE)
-            self.stop_hunting(self.shot(), "Tasuta staminat ega 10/50 esemeid pole – diamondidega ei osteta, jaht peatatud.")
+            self.stop_hunting(self.shot(), "No free stamina or 10/50-stamina items. Hunt stopped without spending diamonds.")
             return None
         action, point = choice
 
@@ -539,10 +539,10 @@ class Agent(RallyRunner):
         self.refills += 1
         if not changed:
             self.game.click(*STAMINA_WINDOW_CLOSE)
-            self.stop_hunting(self.shot(), f"Stamina lisamine ({action}) jäi kinnitamata – ei korda, jaht peatatud.")
+            self.stop_hunting(self.shot(), f"Could not confirm the stamina refill ({action}). Hunt stopped without retrying.")
             return None
         limit = self.max_refills if self.max_refills is not None else "piiramatu"
-        self.log("stamina_refill", reason=f"{action} – stamina lisatud ({self.refills}/{limit}).")
+        self.log("stamina_refill", reason=f"{action} added stamina ({self.refills}/{limit}).")
         self.game.click(*STAMINA_WINDOW_CLOSE)
         image, back = self.wait_for(dispatch_open, 2.5)
         return image if back else None
@@ -558,8 +558,8 @@ class Agent(RallyRunner):
         return self.hunting and (self.max_attacks is None or self.march_attempts < self.max_attacks)
 
     def run(self):
-        attack_limit = 'March-käskude arvupiir puudub' if self.max_attacks is None else f'kuni {self.max_attacks} March-käsku'
-        self.log("start", reason=f"Režiim {self.mode}; {self.describe_join_limit()}; {attack_limit}.")
+        attack_limit = 'no March command limit' if self.max_attacks is None else f'up to {self.max_attacks} March commands'
+        self.log("start", reason=f"Mode {self.mode}. {self.describe_join_limit().capitalize()}. {attack_limit.capitalize()}.")
         try:
             while time.time() < self.deadline:
                 rallies_open = self.rallies and self.can_join()
@@ -595,15 +595,15 @@ class Agent(RallyRunner):
                 if self.rallies and self.help_allies(image):
                     continue
                 time.sleep(0.15)
-            self.log("stop", reason=f"Sessioon lõppes: {self.joins} liitumist, {self.attacks} kinnitatud rünnakut "
-                     f"{self.march_attempts} March-käsust, {self.helps} abivajutust.",
+            self.log("stop", reason=f"Session ended with {self.joins} rally joins, {self.attacks} confirmed attacks from "
+                     f"{self.march_attempts} March commands and {self.helps} alliance help presses.",
                      confirmed_attacks=self.attacks, march_attempts=self.march_attempts)
         except (UserInterrupt, SafetyStop, PacingInterrupted, PacingDeadline, ZoomError) as exc:
             self.log("stop", reason=str(exc))
         except DeviceError as exc:
-            self.log("stop", reason=f"ADB viga: {exc}")
+            self.log("stop", reason=f"ADB error: {exc}")
         except KeyboardInterrupt:
-            self.log("stop", reason="Sessioon peatatud klahvidega Ctrl+C.")
+            self.log("stop", reason="Session stopped with Ctrl+C.")
         finally:
             if self.hunt_metrics is not None:
                 self.hunt_metrics.finish()

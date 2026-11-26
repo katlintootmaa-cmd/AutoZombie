@@ -13,7 +13,7 @@ GAME_WINDOW_COMMAND = ("dumpsys", "window", "windows")
 
 def verify_game_focus(windows: str):
     if not GAME_FOCUS.search(windows):
-        raise DeviceError("Valitud Androidi seadmes peab Last War olema aktiivne.")
+        raise DeviceError("The selected Android device must have Last War open and active.")
 
 
 class AndroidGameInput:
@@ -35,7 +35,7 @@ class AndroidGameInput:
     @staticmethod
     def verify_frame(size: tuple[int, int]):
         if size != GAME_SIZE:
-            raise DeviceError("Taustarežiim vajab 720 × 1280 mängupilti.")
+            raise DeviceError("Background mode requires a 720 × 1280 game screenshot.")
 
     def _send(self, *args: str):
         self.verify_game()
@@ -47,7 +47,7 @@ class AndroidGameInput:
     @staticmethod
     def _check_point(x: int, y: int):
         if not (0 <= x < GAME_SIZE[0] and 0 <= y < GAME_SIZE[1]):
-            raise ValueError("Puudutus peab jääma mängualasse.")
+            raise ValueError("The touch point must be inside the game area.")
 
     def click(self, x: int, y: int):
         self._check_point(x, y)
@@ -69,7 +69,7 @@ class AndroidGameInput:
     def zoom(self, notches: int, delta: int = 120):
         outer = 43 + round(62 * delta / 120)
         if not 43 < outer <= 180:
-            raise ValueError("Suumisamm on väljaspool toetatud vahemikku.")
+            raise ValueError("The zoom step is outside the supported range.")
         start, end = (43, outer) if notches > 0 else (outer, 43)
         for _ in range(abs(notches)):
             device, orientation = self._touch_device()
@@ -85,7 +85,7 @@ class AndroidGameInput:
                     and all(re.search(rf"ABS_MT_POSITION_{axis}\s*:.*min 0, max 32767\b", device) for axis in "XY")):
                 break
         else:
-            raise DeviceError("BlueStacksi toetatud kahe sõrme puuteseadet ei leitud.")
+            raise DeviceError("No supported BlueStacks two-finger touch device was found.")
 
         state = self._shell("dumpsys", "input")
         touch = re.search(r"^  Device \d+: BlueStacks Virtual Touch\r?\n(.*?)(?=^  Device |\Z)",
@@ -96,7 +96,7 @@ class AndroidGameInput:
             touch[1] if touch else "",
         )
         if not viewport:
-            raise DeviceError("BlueStacksi puuteala paigutus ei sobi taustal suumimiseks.")
+            raise DeviceError("The BlueStacks touch layout does not support background zoom.")
         return touch_device[1], int(viewport[1])
 
     @staticmethod

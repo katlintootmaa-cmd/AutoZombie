@@ -1,26 +1,36 @@
-# MyStyle: sama kaart, üks rünnak sihtmärgi kohta
+# MyStyle
 
-Käivita `Start-MyStyle.cmd`: 120 minutit, piiramatud rünnakud ja stamina lisamised.
+## Hunt on the same map, with one attack per target
 
-1. Ava mängu tavaline maailmakaart enda valitud suumiga.
-2. Agent kontrollib praegusel kaardivaatel nähtavaid vabu Golden Zombie’sid. Kui üks kandidaat ei sobi, võtab ta värske pildi ja kontrollib järgmist enne kaardi liigutamist.
-3. Põhipaariks saab kaks eri meeskonda, kelle agent selles sessioonis esimesena rünnakule saadab. Need võivad olla näiteks meeskonnad 3 ja 4. Pärast esimese saatmist jätkab agent sama kaardiala läbivaatamist, et leida järgmisele meeskonnale sihtmärk. Kui mõlemad on väljas, jälgib ta marsijärjekorda.
-4. Kui nende marsireale ilmub „Returning“, vajutab agent selle meeskonna pildile ja otsib talle sealt järgmist vaba Golden Zombie’t. Agent kontrollib keskvaadet ja seejärel kuni kaheksat kattuvat kõrvalvaadet meeskonna ümber. `hunt_local_view` näitab logis iga kontrollitud vaate nihet.
-5. Ülejäänud kaks meeskonda tulevad kõne alla pärast põhipaari mõlema meeskonna tagasitee otsingut. Lisameeskond saab rünnata praegusel kaardivaatel nähtavat zombit ajal, mil põhipaar on väljas.
+Run `Start-MyStyle.cmd` for a 120-minute session with unlimited attacks and stamina refills.
 
-Enne kaardil klikkimist kontrollib agent tasemesilti ning Golden Zombie nägu ja kiivrit. Kullakaevandused jäetakse vahele.
+1. Open the normal world map at your chosen zoom level.
+2. The agent checks the unoccupied Golden Zombies in the current map view. If a candidate is unsuitable, it takes a fresh screenshot and checks the next one before moving the map.
+3. The first two distinct squads sent to attack in the session become the primary pair. These could be squads 3 and 4, for example. After dispatching the first squad, the agent keeps checking the same area for the second squad's target. Once both are out, it monitors the march queue.
+4. When a squad's march row shows **Returning**, the agent clicks its portrait and looks nearby for the next unoccupied Golden Zombie. It checks the center view and up to eight overlapping views around it. The `hunt_local_view` event records each view's offset.
+5. The other two squads become eligible after the return-route search for each squad in the primary pair. A spare squad can attack a zombie already visible while the primary pair is out.
 
-Agent ei suumi välja, ei vaheta üldkaardile ega ava hõivatud zombit meeskondade kontrollimiseks. Rünnak läheb arvesse, kui marsijärjekorras kinnitatakse sama meeskonna uus väljuv marss. Samale rünnakukatsele ei saadeta teist Attack- ega March-käsku. Ka kinnitamata March jääb korduskäsu vältimiseks meelde. Tagasiteele pöördunud meeskond ei kustuta juba rünnatud sihtmärgi märget.
+Before clicking the map, the agent checks the level badge and the Golden Zombie's face and helmet. It skips gold mines.
 
-Marsi ülempiir on `configs/hunt.json` järgi 240 sekundit (4 min). Kui loetud marsiaeg on pikem, jätab agent zombi vahele ja kontrollib samal vaatel teisi kandidaate. Kui terve vaade on kontrollitud ja põhimeeskondade tagasitulekut parajasti ei oodata, pöörab agent otsingusuunda päripäeva. Enne sessiooni esimest March-käsku võib ta alustada uut suunda baasi juurest. Pärast seda otsib ta edasi praeguse kaardiala ümbruses. Tundmatut sihtmärki, hõivatud zombit ega veel ründavat meeskonda ei kasutata.
+The agent stays on the current world map zoom and skips occupied zombies when checking squad availability. An attack counts when the march queue confirms a new outgoing march for the same squad. The agent sends one Attack command and one March command per attempt. It remembers unconfirmed March commands to prevent duplicates and keeps the target marked when the squad begins returning.
 
-Tasuta Claim ning 10/50 stamina esemed on lubatud. Diamondiostude reegel lubab ainult täpselt 300 või 500, kuid päris mänguagent neid oste veel ei tee. Piiramatud lisamised eemaldavad ainult lisamiste arvupiiri.
+The maximum march time in `configs/hunt.json` is 240 seconds (4 minutes). If the clock shows a longer march, the agent skips that zombie and checks other candidates in the same view. After checking the whole view, it turns clockwise if it is free to search while the primary squads are away. Before the first March command of a session, it can start a new direction from base. After that, it searches near the current area. It skips unknown targets, occupied zombies and squads that are still attacking.
 
-Allhoitud hiirenupp või klahv peatab agendi. Kui mäng on üldkaardil, suumib agent (kasutaja loal) ükshaaval sisse, kuni tavakaart paistab; kui 12 sammust ei piisa, agent peatub.
+The free Claim and 10- and 50-stamina items are allowed. The diamond rules allow prices of exactly 300 or 500 diamonds. The live agent currently handles free and item refills. Unlimited refills remove the count limit.
 
-## Jahi mõõtmine
+Holding a mouse button or key stops the agent. On the overview map, with the user's permission, it zooms in one step at a time until the normal world map appears. The agent stops after 12 steps if it still sees the overview map.
 
-Kuldsete zombide jahi eraldi mõõtmiseks kasuta režiimi `--mode goldies`. Sessiooni kaustas `runs/rally/<aeg>/` on kaks andmeallikat.
+## Measuring the hunt
 
-- `hunt-diagnostics/events.jsonl` seob vahelejätmise põhjuse kaardilõiguga. Näiteks saad kontrollida, kas marsijoon suundus tuvastatud zombini või kas värske pilt jättis sihtmärgi kinnitamata. Marsiaja tõttu vahele jäetud sihtmärgi pildile lisatakse ka kell. Lõigud on samas kaustas ja neid salvestatakse sessiooni kohta kuni 120.
-- `log.jsonl` sisaldab sündmust `hunt_return_to_march` iga mõõdetud vaheaja kohta alates esimesest nähtud „Returning“ olekust kuni sama meeskonna järgmise kinnitatud Golden Zombie marsini. Sessiooni lõpus võtab `hunt_return_summary` kokku mõõdetud ajad ja pooleli jäänud ootamised.
+Use `--mode goldies` to measure Golden Zombie hunting on its own. The session directory, `runs/rally/<timestamp>/`, contains two sources.
+
+- `hunt-diagnostics/events.jsonl` links each skip reason to a map crop. You can check whether a march line pointed to the detected zombie or whether a fresh screenshot failed to confirm the target. Crops for targets skipped because of march time also include the clock. The directory holds up to 120 crops per session.
+- `log.jsonl` contains a `hunt_return_to_march` event for each measured interval between the first visible **Returning** status and the same squad's next confirmed Golden Zombie march. At the end of the session, `hunt_return_summary` reports measured intervals and waits still in progress.
+
+## Comparing recorded squad selections
+
+If the local directory `data/observe/20261113T173756/` contains the five-minute recording, run the comparison from the project root. Replay works without sending input to the game.
+
+```powershell
+.\.venv\Scripts\python.exe -m autozombie.style_replay data/observe/20261113T173756 --output runs/player-style/replay.json
+```

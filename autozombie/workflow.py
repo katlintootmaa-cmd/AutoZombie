@@ -14,11 +14,11 @@ from .perception import Match, gray, load_template
 from .screen_model import ScreenModel
 
 
-SCREEN_NAMES = {"map": "Maailmakaart", "map_overview": "Välja suumitud maailmakaart", "target": "Sihtmärgi info", "squad": "Meeskonna valik",
-                "stamina": "Stamina lisamine", "marching": "Marss on väljas",
-                "returning": "Meeskond tuleb tagasi", "unknown": "Tundmatu vaade"}
+SCREEN_NAMES = {"map": "World map", "map_overview": "Zoomed-out world map", "target": "Target details", "squad": "Squad selection",
+                "stamina": "Stamina refill", "marching": "March underway",
+                "returning": "Squad returning", "unknown": "Unknown screen"}
 SLOT_BOUNDS = {1: (65, 211), 2: (220, 363), 3: (370, 513), 4: (520, 655)}
-SQUAD_NAMES = {"idle": "vaba", "outgoing": "ründab", "returning": "tuleb tagasi", "unknown": "teadmata"}
+SQUAD_NAMES = {"idle": "idle", "outgoing": "attacking", "returning": "returning", "unknown": "unknown"}
 
 
 def orange_pixels(rgb: np.ndarray) -> np.ndarray:
@@ -57,32 +57,32 @@ class WorkflowDetector:
         self.learned_model = ScreenModel.load(model_path) if model_path.exists() else None
         manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
         if manifest["version"] != 1:
-            raise ValueError("Tundmatu töövoo mallide versioon.")
+            raise ValueError("Unknown workflow template version.")
         self.size = tuple(manifest["source_size"])
         self.templates = {}
         for name, spec in manifest["markers"].items():
             path = (folder / spec["file"]).resolve()
             if not path.is_relative_to(folder.resolve()):
-                raise ValueError("Töövoo mall peab asuma mallikaustas.")
+                raise ValueError("Workflow templates must be inside the template directory.")
             image, size = load_template(path)
             x1, y1, x2, y2 = spec["region"]
             threshold = spec["threshold"]
             if (size != self.size or not 0 <= x1 < x2 <= size[0] or not 0 <= y1 < y2 <= size[1]
                     or image.width > x2 - x1 or image.height > y2 - y1
                     or not 0.8 <= threshold <= 1):
-                raise ValueError(f"Vigane töövoo mall või otsingupiirkond: {name}")
+                raise ValueError(f"Invalid workflow template or search area: {name}")
             gate = spec.get("color_gate")
             if gate not in {None, "orange"}:
-                raise ValueError(f"Tundmatu värvikontroll: {name}")
+                raise ValueError(f"Unknown color check: {name}")
             mask = orange_pixels(np.asarray(image)) if gate == "orange" else None
             if mask is not None and int(mask.sum()) < 10:
-                raise ValueError(f"Värvikontrolli mallis pole piisavalt oranže piksleid: {name}")
+                raise ValueError(f"The template has too few orange pixels for the color check: {name}")
             self.templates[name] = (gray(image), spec["region"], threshold, mask)
 
     def observe(self, image: Image.Image) -> Observation:
         digest = hashlib.sha256(str(image.size).encode() + image.convert("RGB").tobytes()).hexdigest()
         if image.size != self.size:
-            return Observation("unknown", digest, reason=f"Toetatud eraldusvõime on {self.size[0]} × {self.size[1]}.")
+            return Observation("unknown", digest, reason=f"Supported resolution is {self.size[0]} × {self.size[1]}.")
         array = gray(image)
         rgb = np.asarray(image.convert("RGB"))
         found = {}
@@ -127,7 +127,7 @@ class WorkflowDetector:
         if learned is not None:
             learned["agrees_with_markers"] = learned["label"] == screen
         return Observation(screen, digest, found, squads,
-                           "Visuaalne töövoo kandidaat; arvulised väljad on veel lugemata.", learned)
+                           "Candidate found by visual detection. Numeric fields still need to be read.", learned)
 
 
 def center(observation: Observation, name: str):
@@ -140,43 +140,43 @@ def center(observation: Observation, name: str):
 
 def propose(observation: Observation, preferred_squad: int = 1) -> Proposal:
     if preferred_squad not in SLOT_BOUNDS:
-        raise ValueError("Meeskonna number peab olema 1–4.")
+        raise ValueError("Squad number must be between 1 and 4.")
     screen = observation.screen
     if screen == "stamina":
-        return Proposal("inspect_stamina", "Loe stamina, esemete varu ja valitud kogus. Vajadusel kasuta 10/50 esemeid; ostuhind võib olla ainult 300 või 500.",
-                        missing_checks=("stamina ja järgmise tegevuse vajadus", "esemete varu ja valitud kogus", "ostuhind ning diamondide saldo"))
+        return Proposal("inspect_stamina", "Read the stamina, item inventory and selected quantity. Use 10- or 50-stamina items as needed. The only allowed prices are 300 and 500 diamonds.",
+                        missing_checks=("current stamina and cost of the next action", "item inventory and selected quantity", "price and diamond balance"))
     if screen == "returning":
-        return Proposal("wait_return", "Meeskond on tagasi teel. Oota tegeliku vaba oleku kinnitamist; võitu sellest ei järeldata.")
+        return Proposal("wait_return", "The squad is returning. Wait for it to become idle and verify the battle result separately.")
     if screen == "marching":
-        return Proposal("wait_march", "Marss on väljas. Jälgi tulemust ja meeskonna vabanemist; järjekord ei kinnita võitu.")
+        return Proposal("wait_march", "The march is underway. Check the battle result and wait for the squad to become idle.")
     if screen == "squad":
         state = observation.squads.get(preferred_squad, "unknown")
         if state in {"outgoing", "returning"}:
-            return Proposal("wait_squad", f"Valitud meeskond {preferred_squad} {SQUAD_NAMES[state]}. Oota selle vabanemist.")
+            return Proposal("wait_squad", f"Selected squad {preferred_squad} is {SQUAD_NAMES[state]}. Wait until it becomes idle.")
         if state != "idle":
-            return Proposal("pause", "Valitud meeskonna vaba olek pole üheselt tuvastatud.", missing_checks=("meeskonna valmisolek",))
+            return Proposal("pause", "Could not confirm that the selected squad is idle.", missing_checks=("squad readiness",))
         if "get_stamina_button" in observation.markers:
-            return Proposal("open_stamina", "Staminat ei piisa. Järgmine kavandatud samm on staminaakna avamine.",
-                            center(observation, "get_stamina_button"), ("stamina lisamise vaate kontroll",))
+            return Proposal("open_stamina", "Stamina is too low. The next proposed step is to open the stamina window.",
+                            center(observation, "get_stamina_button"), ("verify the stamina refill screen",))
         if "march_button" not in observation.markers:
-            return Proposal("pause", "Vaba meeskond leiti, kuid teelesaatmise nuppu ei tuvastatud.")
-        return Proposal("review_dispatch", f"Meeskond {preferred_squad} näib vaba. Enne saatmist kontrolli sihtmärki, valitud meeskonda ja stamina hinda.",
+            return Proposal("pause", "An idle squad was found, but the March button could not be identified.")
+        return Proposal("review_dispatch", f"Squad {preferred_squad} appears idle. Check the target, selected squad and stamina cost before dispatching.",
                         center(observation, "march_button"),
-                        ("Golden Zombie tüüp ja lubatud tase", "tegelikult valitud meeskond", "stamina ning rünnaku hind"))
+                        ("Golden Zombie type and allowed level", "selected squad", "available stamina and attack cost"))
     if screen == "target":
         point = center(observation, "attack_button")
         if point:
-            return Proposal("open_squad", "Sihtmärgi infovaade ja rünnakunupp leiti. Järgmine kavandatud samm on meeskonnavaate avamine.",
-                            point, ("Golden Zombie tüüp ja lubatud tase", "rünnaku stamina hind"))
-        return Proposal("pause", "Infovaade leiti, kuid rünnakunupu asukoht pole kinnitatud.")
+            return Proposal("open_squad", "Found the target details and Attack button. The next proposed step is to open squad selection.",
+                            point, ("Golden Zombie type and allowed level", "stamina cost of the attack"))
+        return Proposal("pause", "Found the target details screen. The Attack button location still needs verification.")
     if screen in {"map", "map_overview"}:
         point = (center(observation, "overview_goldie") if screen == "map_overview" else
                  center(observation, "goldie_1") or center(observation, "goldie"))
         if point:
-            return Proposal("inspect_target", "Leiti õpetatud zombiga sarnane kandidaat. Ava info, et kontrollida tüüpi ja taset.",
-                            point, ("sihtmärgi tüüp ja tase",))
-        return Proposal("search_target", "Kaart tuvastati, kuid sobivat zombikandidaati ei leitud. Vaja on teist kaardiala või rohkem näiteid.")
-    return Proposal("pause", observation.reason or "Tundmatu vaade. Peatu ja kontrolli ekraani.")
+            return Proposal("inspect_target", "Found a candidate that resembles the zombie template. Open the details to check its type and level.",
+                            point, ("target type and level",))
+        return Proposal("search_target", "The map was detected, but no matching zombie was found. Check another area or add more examples.")
+    return Proposal("pause", observation.reason or "Unknown screen. Stop and check the game.")
 
 
 TRANSITIONS = {
@@ -205,7 +205,7 @@ class DryRunSession:
         if unexpected:
             self.paused = True
         if self.paused:
-            proposal = Proposal("pause", "Vaadete järjekord on ootamatu. Kontrolli puuduvaid samme või alusta uut simulatsiooni.")
+            proposal = Proposal("pause", "Unexpected screen sequence. Check for missing steps or start a new simulation.")
         if not repeated:
             self.step += 1
         result = {"mode": "dry-run", "step": self.step, "repeated_frame": repeated,

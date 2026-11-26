@@ -1,6 +1,6 @@
-# AutoZombie arendusjuhised
+# AutoZombie development instructions
 
-- Loe enne muudatusi [projekti README-d](README.md) ja [jahi töövoogu](MY_STYLE.md).
-- Uuenda pärast iga sisulist arendussammu, otsust või kontrolli [arenduslogi](arendus/logi.md), ka siis, kui kasutaja seda eraldi ei palu. Lisa Eesti kuupäeva (`AAAA-KK-PP`) alla tehtud töö, mõjutatud failid või funktsioonid ja tegelikult tehtud kontrollide tulemus. Märgi olulised pooleli tööd ja takistused. Lisa sama päeva tegevused olemasoleva kuupäeva alla ning säilita varasemad sissekanded.
-- Erista logis automaattestid, salvestatud mängupiltidel tehtud kontrollid ja päris mängus tehtud katsed.
-- Koosta arendusetapi kohta pikem postitus [arendusblogisse](arendus/blogi/README.md), kui selle muudatused annavad lugejale tervikliku loo. Selgita probleemi, valitud lahendust ja tulemust. Lisa postituse viide blogi sisukorda.
+- Before making changes, read the project overview and the hunt workflow. [README](README.md) · [MyStyle](MY_STYLE.md)
+- Update the development log after every substantial development step, decision or check, including when the user does not explicitly request it. Under the date in Estonia (`YYYY-MM-DD`), record the work, affected files or functions, and the actual results of checks. Note significant unfinished work and blockers. Add work to the existing section for that day and keep earlier entries. [Development log](development/log.md)
+- In the log, distinguish automated tests, checks on recorded game screenshots and live-game trials.
+- Write a longer blog post when a development milestone forms a complete story. Explain the problem, the chosen solution and the outcome. Add the post to the blog index. [Development blog](development/blog/README.md)

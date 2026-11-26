@@ -28,7 +28,7 @@ def game_area(left: int, top: int, width: int, height: int) -> tuple[int, int, i
     In full screen it may fill the whole monitor with the game centred between black bars,
     so the largest centred 9:16 box is used."""
     if width < 100 or height < 100:
-        raise ZoomError("BlueStacksi mänguala suurus või kuju on ootamatu.")
+        raise ZoomError("The BlueStacks game area has an unexpected size or shape.")
     ratio = 720 / 1280
     if abs(width / height - ratio) <= 0.02:
         return left, top, width, height
@@ -55,7 +55,7 @@ class GameWindow:
         self.user.SetProcessDPIAware()
         windows = [x for x in self.backend.windows() if x.title == title]
         if len(windows) != 1:
-            raise ZoomError(f"Akent „{title}“ ei leitud täpselt üks kord.")
+            raise ZoomError(f"Expected exactly one window named “{title}”.")
         self.window = windows[0]
         found = []
         callback = ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
@@ -69,7 +69,7 @@ class GameWindow:
             return True
         self.user.EnumChildWindows(self.window.hwnd, callback(visit), 0)
         if len(found) != 1:
-            raise ZoomError("BlueStacksi mänguala ei leitud.")
+            raise ZoomError("Could not find the BlueStacks game area.")
         self.render = found[0]
 
     def user_active(self) -> bool:
@@ -78,13 +78,13 @@ class GameWindow:
     def _screen(self, x: int, y: int) -> tuple[int, int]:
         rect = w.RECT()
         if not self.user.GetWindowRect(self.render, ctypes.byref(rect)):
-            raise ZoomError("BlueStacksi mänguala ei ole enam saadaval.")
+            raise ZoomError("The BlueStacks game area is no longer available.")
         left, top, width, height = game_area(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top)
         return left + round(x * width / 720), top + round(y * height / 1280)
 
     def click(self, x: int, y: int):
         if not (0 <= x < 720 and 0 <= y < 1280):
-            raise ValueError("Klõps peab jääma mängualasse.")
+            raise ValueError("The click must be inside the game area.")
         old = self._begin()
         pressed = False
         try:
@@ -107,9 +107,9 @@ class GameWindow:
         if (self.backend.foreground() != self.window.hwnd
                 or self.backend.describe(self.window.hwnd) != self.window
                 or self.user.GetAncestor(self.render, 2) != self.window.hwnd):
-            raise ZoomError("Valitud BlueStacksi aken või fookus muutus – sisendit ei saadeta.")
+            raise ZoomError("The selected BlueStacks window or its focus changed. Input was canceled.")
         if self.user_active():
-            raise UserInterrupt("Kasutaja kasutab hiirt või klaviatuuri – peatun.")
+            raise UserInterrupt("Mouse or keyboard activity detected. Stopping.")
 
     def _mark_action(self):
         if self.pacing is not None:
@@ -117,11 +117,11 @@ class GameWindow:
 
     def _begin(self) -> w.POINT:
         if self.user_active():
-            raise UserInterrupt("Kasutaja kasutab hiirt või klaviatuuri – peatun.")
+            raise UserInterrupt("Mouse or keyboard activity detected. Stopping.")
         old = w.POINT()
         self.user.GetCursorPos(ctypes.byref(old))
         if self.backend.describe(self.window.hwnd) != self.window:
-            raise ZoomError("Valitud BlueStacksi aken on muutunud – sisendit ei saadeta.")
+            raise ZoomError("The selected BlueStacks window changed. Input was canceled.")
         self.backend.focus(self.window.hwnd)
         for _ in range(10):
             if self.backend.foreground() == self.window.hwnd:
