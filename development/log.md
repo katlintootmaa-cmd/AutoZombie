@@ -4,7 +4,7 @@ Siin on kuupäevade kaupa kirjas arendusotsused, muudatused ja kontrollid. Pikem
 
 ## 2026-11-29
 
-- Täiendasin failis `AGENTS.md` kõigi agentide GitHubi töövoogu. Lisasin avatud ja suletud issue’de duplikaadikontrolli, Connextra pealkirjad, vastuvõtukriteeriumid ning kinnituse järel squash-merge’i ja push’i. GitHubi ühendus lubas issue’sid otsida ja lükkas uue issue loomise tagasi õiguste puudumise tõttu.
+- Täiendasin failis `AGENTS.md` kõigi agentide GitHubi töövoogu. Lisasin avatud ja suletud issue’de duplikaadikontrolli, Connextra pealkirjad, vastuvõtukriteeriumid ning kinnituse järel squash-merge’i ja push’i. Kontrollisin avatud ja suletud issue’sid ning lõin `gh` abil [issue #1](https://github.com/katlintootmaa-cmd/AutoZombie/issues/1).
 
 ## 2026-11-26
 
