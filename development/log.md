@@ -2,6 +2,10 @@
 
 Siin on kuupäevade kaupa kirjas arendusotsused, muudatused ja kontrollid. Pikemad lood on [arendusblogis](blog/README.md).
 
+## 2026-11-29
+
+- Täiendasin failis `AGENTS.md` kõigi agentide GitHubi töövoogu. Lisasin avatud ja suletud issue’de duplikaadikontrolli, Connextra pealkirjad, vastuvõtukriteeriumid ning kinnituse järel squash-merge’i ja push’i. GitHubi ühendus lubas issue’sid otsida ja lükkas uue issue loomise tagasi õiguste puudumise tõttu.
+
 ## 2026-11-26
 
 - Lühendasin `README.md` kiirjuhendiks. Tõstsin töölaua töövood ja agendi seadistused eraldi juhenditesse ning tehnilise ülevaate ja väljalaske kriteeriumid faili `PLAN.md`. Viisin rally mudeli 13.11.2026 hindamistulemused arenduslogisse ning salvestatud meeskonnavalikute taasesituse juhise faili `MY_STYLE.md`. Kontrollisin 17 kohalikku Markdowni linki koos jaotiste ankrutega ning käivitasin `git diff --check`.
