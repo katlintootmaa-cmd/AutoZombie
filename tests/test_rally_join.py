@@ -32,6 +32,18 @@ class RallyListTests(unittest.TestCase):
         self.assertEqual(result.cards, ())
         self.assertIsNone(rj.pick_card(result, CONFIG))
 
+    def test_zombie_boss_in_third_row_at_bottom_of_rally_list(self):
+        image = fixture("list_doom_elite")
+        doom_row = image.crop((15, 174, 696, 503))
+        boss_row = fixture("list_zombie_boss_free").crop((15, 174, 696, 462))
+        image.paste(doom_row, (15, 503))
+        image.paste(boss_row, (15, 832))
+
+        result = rj.read_rally_list(image)
+
+        self.assertEqual(len(result.row_positions), 3)
+        self.assertEqual(rj.pick_card(result, CONFIG), rj.RallyCard("zombie_boss", 1092, (371, 1023)))
+
     def test_empty_list_and_refresh_button(self):
         self.assertIsNone(rj.read_rally_list(fixture("list_empty")).refresh)
         self.assertIsNotNone(rj.read_rally_list(fixture("list_empty_refresh")).refresh)
@@ -43,6 +55,43 @@ class RallyListTests(unittest.TestCase):
     def test_other_screen_is_not_rally_list(self):
         self.assertFalse(rj.read_rally_list(fixture("squad_idle_1m28")).is_rally_screen)
         self.assertFalse(rj.read_rally_list(Image.new("RGB", (100, 100))).is_rally_screen)
+
+
+class RallyRunnerTests(unittest.TestCase):
+    def test_rally_that_disappears_during_join_delay_is_not_clicked(self):
+        runner = RallyRunner.__new__(RallyRunner)
+        runner.config, runner.step = CONFIG, 7
+        runner.game, runner.log, runner.pacing = Mock(), Mock(), Mock()
+        before, after = fixture("list_zombie_boss_free"), fixture("list_empty")
+
+        def shot():
+            if runner.pacing.before_rally_join.called:
+                return after
+            return before
+
+        runner.shot = shot
+        with tempfile.TemporaryDirectory() as folder:
+            runner.log_dir = Path(folder)
+            self.assertFalse(runner.try_join())
+        runner.pacing.before_rally_join.assert_called_once_with()
+        runner.game.click.assert_not_called()
+
+    def test_skip_saves_the_examined_rally_list(self):
+        runner = RallyRunner.__new__(RallyRunner)
+        runner.config, runner.step = CONFIG, 7
+        runner.game, runner.log = Mock(), Mock()
+        image = fixture("list_doom_elite")
+        runner.shot = Mock(return_value=image)
+
+        with tempfile.TemporaryDirectory() as folder:
+            runner.log_dir = Path(folder)
+            self.assertFalse(runner.try_join())
+            args, details = runner.log.call_args
+            self.assertEqual(args, ("skip",))
+            self.assertEqual(details["detected_cards"], [])
+            with Image.open(runner.log_dir / details["screenshot"]) as saved:
+                self.assertEqual(saved.tobytes(), image.tobytes())
+        runner.game.click.assert_not_called()
 
 
 class DispatchTests(unittest.TestCase):

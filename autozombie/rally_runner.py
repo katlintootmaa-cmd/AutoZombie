@@ -221,10 +221,10 @@ class RallyRunner:
         return True
 
     # ------------------------------------------------------------ one join attempt
-    def find_joinable_rally(self, rally_list: RallyList) -> RallyCard | None:
+    def find_joinable_rally(self, image: Image.Image, rally_list: RallyList) -> tuple[RallyCard | None, Image.Image, RallyList]:
         card = pick_card(rally_list, self.config)
         if card is not None or len(rally_list.row_positions) < 3:
-            return card
+            return card, image, rally_list
 
         for _ in range(MAX_RALLY_SCROLLS):
             # A full viewport can hide more cards. Keep the next view overlapping
@@ -239,14 +239,15 @@ class RallyRunner:
                 last_rows = view.row_positions
                 return view if stable and view.is_rally_screen else None
 
-            _, view = self.wait_for(settled_view, 1.5)
+            next_image, view = self.wait_for(settled_view, 1.5)
             if view is None:
-                return None
+                break
             card = pick_card(view, self.config)
-            if card is not None or not view.row_positions or view.row_positions == rally_list.row_positions:
-                return card
-            rally_list = view
-        return None
+            stopped = not view.row_positions or view.row_positions == rally_list.row_positions
+            image, rally_list = next_image, view
+            if card is not None or stopped:
+                break
+        return card, image, rally_list
 
     def try_join(self) -> bool:
         self.last_rally_slot = None
@@ -261,9 +262,19 @@ class RallyRunner:
                                               and r.refresh is None and r, 1.5)
             if not rally_list:
                 return False
-        card = self.find_joinable_rally(rally_list)
+        card, image, rally_list = self.find_joinable_rally(image, rally_list)
+        if card is not None:
+            self.pacing.before_rally_join()
+            image = self.shot()
+            rally_list = read_rally_list(image)
+            card = pick_card(rally_list, self.config)
         if card is None:
-            self.log("skip", reason="No eligible rally has a free slot.")
+            screenshot = f"{self.step:04d}_no_eligible_rally.png"
+            image.save(self.log_dir / screenshot)
+            self.log("skip", reason="No eligible rally was detected with a free fourth slot.",
+                     screenshot=screenshot, rows=rally_list.row_positions,
+                     detected_cards=[{"boss": c.boss, "y": c.boss_y, "free_slot": c.free_slot}
+                                     for c in rally_list.cards])
             return False
         self.game.click(*card.free_slot)
         image, opened = self.wait_for(dispatch_open, 2.5)

@@ -2,6 +2,17 @@
 
 Siin on kuupäevade kaupa kirjas arendusotsused, muudatused ja kontrollid. Pikemad lood on [arendusblogis](blog/README.md).
 
+## 2026-11-29
+
+- Kontrollisin enne commit’i rally-tuvastuse, vahelejätmise logimise ja liitumise viivituse muudatusi. Automaattestid: 225 läbisid ja 11 jäeti vahele.
+
+## 2026-11-27
+
+- Kontrollisin taustal rally-agendi käivitamisel ilmnenud ADB viga. BlueStacksi ADB seadmete loend oli tühi ja töötav BlueStacksi protsess kuulas aadressil `127.0.0.1:5556`. Pärast ühendamist näitas ADB olekut `device` ning `autozombie/device.py` luges 720 × 1280 kaadri. Agenti ei käivitanud ega saatnud mängule sisendkäske.
+- Uurisin kell 11.42 vahele jäänud rally't. Selle otsuse kaadrit sessioonis polnud. Salvestatud mängupiltidest kokku pandud kolme reaga vaates jäi Zombie Bossi nimi kolmandal real 4 pikslit üle tuvastusala alumise piiri. Laiendasin `autozombie/rally_join.py` tuvastusala loendi alumise servani. `RallyRunner.try_join` salvestab nüüd vahelejätmisel viimase läbi vaadatud loendikaadri ning logib tuvastatud read, bossid ja vabad neljandad kohad.
+- Salvestatud mängupildid: kõigi 33 algkaadri tuvastustulemused jäid samaks. Kokku pandud kolme reaga vaates tuvastas agent pärast parandust kolmanda rea Zombie Bossi ja selle vaba neljanda koha. Automaattestid: 234 testi, neist 223 läbisid ja 11 jäeti vahele. Päris mängus kontrollisin ainult ekraani lugemist. Liitumist ei katsetanud.
+- Lisasin `ActivityPacer.before_rally_join` ja `RallyRunner.try_join` kaudu iga rallyga liitumise katsele juhusliku 0–1,5 sekundi viivituse enne vaba koha klikki. Pärast ootamist loeb agent uue kaadri. Automaattestid kontrollisid viivituse piirväärtusi ja seda, et agent ei kliki kadunud kohta. Kokku läbis 225 testi ja 11 jäeti vahele. Päris mängus liitumist ei katsetanud.
+
 ## 2026-11-26
 
 - Lisasin `autozombie/launcher.py` stardiakna, kus valitakse BlueStacksi seade, režiim (Golden Zombies / Rallies / Both) ja sessiooni piirid. Nupud **Start** ja **Stop** käivitavad ja peatavad agendi. Agendi logi on näha aknas. Ilma argumentideta käivitus avab nüüd stardiakna. Vana töölaud avaneb nupust **Developer tools…** ja valikuga `--workbench`. `RallyRunner` ja `Agent` said valikulised parameetrid `stop_event` ja `on_log`. Peatamine käib tempo kontrolli kaudu enne iga ekraanipilti. `Build-AutoZombie.ps1` ehitab nüüd `--windowed` EXE-faili ilma konsoolita. `Start-AutoZombie.cmd` käivitab `pythonw.exe`. Uuendasin `README.md`, `docs/user-guide.md` ja `docs/agent.md`.

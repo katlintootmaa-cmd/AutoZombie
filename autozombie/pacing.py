@@ -92,6 +92,10 @@ class ActivityPacer:
         delay, self.pending_reaction = self.pending_reaction, 0.0
         self._wait(delay)
 
+    def before_rally_join(self):
+        if self.config.enabled:
+            self._wait(self.rng.uniform(0, 1.5))
+
     def before_cycle(self):
         self._check()
         if not self.config.enabled:

@@ -54,8 +54,18 @@ class PacingTests(unittest.TestCase):
         pacer.mark_action()
         pacer.before_cycle()
         pacer.before_observation()
+        pacer.before_rally_join()
         self.assertEqual(self.clock.waits, [])
         self.assertEqual(pacer.click_hold(), 0.07)
+
+    def test_rally_join_samples_a_new_delay_up_to_one_and_a_half_seconds(self):
+        pacer = self.pacer()
+        with patch.object(pacer.rng, "uniform", side_effect=[1.5, 0]) as sample:
+            pacer.before_rally_join()
+            self.assertAlmostEqual(self.clock.now, 1001.5)
+            pacer.before_rally_join()
+            self.assertAlmostEqual(self.clock.now, 1001.5)
+        self.assertEqual([call.args for call in sample.call_args_list], [(0, 1.5), (0, 1.5)])
 
     def test_reaction_is_consumed_once_before_observation(self):
         pacer = self.pacer()

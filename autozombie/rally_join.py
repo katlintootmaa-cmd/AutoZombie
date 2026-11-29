@@ -25,7 +25,7 @@ CLOCK_BOX = (250, 982, 470, 1022)
 SLOT_X0, SLOT_STEP, SLOT_Y = 77, 148.6, (1118, 1201)
 DIGIT_SIZE = (10, 16)
 FOURTH_SLOT_X = (320, 420)
-LIST_Y = (168, 1102)
+LIST_Y = (168, 1121)
 ICONS = ("idle", "returning", "outgoing")
 
 
